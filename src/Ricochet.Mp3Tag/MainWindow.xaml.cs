@@ -50,12 +50,12 @@ public sealed partial class MainWindow : Window
         SetTitleBar(TitleBar);
         AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
         AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
-        AppWindow.TitleBar.ButtonForegroundColor = Color.FromArgb(255, 0xA6, 0xAC, 0xC0);
-        AppWindow.TitleBar.ButtonInactiveForegroundColor = Color.FromArgb(255, 0x6E, 0x74, 0x8C);
-        AppWindow.TitleBar.ButtonHoverBackgroundColor = Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF);
-        AppWindow.TitleBar.ButtonHoverForegroundColor = Color.FromArgb(255, 0xF5, 0xF7, 0xFC);
-        AppWindow.TitleBar.ButtonPressedBackgroundColor = Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF);
-        AppWindow.TitleBar.ButtonPressedForegroundColor = Color.FromArgb(255, 0xF5, 0xF7, 0xFC);
+        AppWindow.TitleBar.ButtonForegroundColor = Design.Tokens.Color("Fg2Color");
+        AppWindow.TitleBar.ButtonInactiveForegroundColor = Design.Tokens.Color("Fg3Color");
+        AppWindow.TitleBar.ButtonHoverBackgroundColor = Design.Tokens.Color("Film3Color");
+        AppWindow.TitleBar.ButtonHoverForegroundColor = Design.Tokens.Color("FgColor");
+        AppWindow.TitleBar.ButtonPressedBackgroundColor = Design.Tokens.Color("Film4Color");
+        AppWindow.TitleBar.ButtonPressedForegroundColor = Design.Tokens.Color("FgColor");
 
         AppWindow.Resize(new Windows.Graphics.SizeInt32(Math.Max(1000, Vm.Settings.WindowWidth), Math.Max(640, Vm.Settings.WindowHeight)));
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
@@ -189,10 +189,12 @@ public sealed partial class MainWindow : Window
     {
         const double step = 72;
         GridLines.Children.Clear();
+        var grid = Design.Tokens.Color("GridLineColor");
+        Color Faded(double strength) => Color.FromArgb((byte)Math.Round(grid.A * strength), grid.R, grid.G, grid.B);
         var fade = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(0, 1) };
-        fade.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0x0C, 0xFF, 0xFF, 0xFF), Offset = 0 });
-        fade.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0x05, 0xFF, 0xFF, 0xFF), Offset = 0.45 });
-        fade.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF), Offset = 0.8 });
+        fade.GradientStops.Add(new GradientStop { Color = Faded(1), Offset = 0 });
+        fade.GradientStops.Add(new GradientStop { Color = Faded(5 / 12d), Offset = 0.45 });
+        fade.GradientStops.Add(new GradientStop { Color = Faded(0), Offset = 0.8 });
         for (var x = step; x < width; x += step)
         {
             var line = new Rectangle { Width = 1, Height = height, Fill = fade };
@@ -206,7 +208,7 @@ public sealed partial class MainWindow : Window
             {
                 Width = width,
                 Height = 1,
-                Fill = new SolidColorBrush(Color.FromArgb((byte)Math.Round(0x0C * strength), 0xFF, 0xFF, 0xFF)),
+                Fill = new SolidColorBrush(Faded(strength)),
             };
             Canvas.SetTop(line, Math.Round(y));
             GridLines.Children.Add(line);

@@ -67,7 +67,7 @@ public sealed partial class TagPanel : UserControl
         {
             Width = 200,
             Height = 200,
-            CornerRadius = new CornerRadius(14),
+            CornerRadius = (CornerRadius)Application.Current.Resources["RadiusCover"],
             BorderThickness = new Thickness(1),
             BorderBrush = Dialogs.Find("LineSoftBrush"),
             Background = Dialogs.Find("FieldFillBrush"),

@@ -200,13 +200,6 @@
         <Setter Property="EdgeBrush" Value="{StaticResource Edge1Brush}" />
     </Style>
 
-    <!-- btn-ghost-danger. Sits quietly in a row and turns red under the
-         pointer: close, sign out. -->
-    <Style x:Key="GhostDangerButton" TargetType="controls:PillButton" BasedOn="{StaticResource GhostButton}">
-        <Setter Property="HoverBorderBrush" Value="{StaticResource BadEdgeBrush}" />
-        <Setter Property="HoverForeground" Value="{StaticResource BadBrush}" />
-    </Style>
-
     <!-- btn-danger. The filled destructive action, for a confirmation. -->
     <Style x:Key="DangerButton" TargetType="controls:PillButton" BasedOn="{StaticResource PillButtonBase}">
         <Setter Property="Background" Value="{StaticResource BadSoftBrush}" />
@@ -230,12 +223,6 @@
         <Setter Property="FontSize" Value="12.5" />
     </Style>
 
-    <Style x:Key="GhostDangerButtonSmall" TargetType="controls:PillButton" BasedOn="{StaticResource GhostDangerButton}">
-        <Setter Property="Padding" Value="14,5,14,5" />
-        <Setter Property="MinHeight" Value="32" />
-        <Setter Property="FontSize" Value="12.5" />
-    </Style>
-
     <!-- btn-icon: a circle, for an action that is only a glyph. Every one
          carries an AutomationProperties.Name and a tooltip where it is used. -->
     <Style x:Key="IconButton" TargetType="controls:PillButton" BasedOn="{StaticResource GhostButton}">
@@ -244,6 +231,18 @@
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{StaticResource Fg2Brush}" />
+        <Setter Property="HoverForeground" Value="{StaticResource FgBrush}" />
+    </Style>
+
+    <!-- A labelled command in the command bar (Views/Controls/CommandButton):
+         the ghost tier at the bar's height, quiet text that brightens under
+         the pointer. -->
+    <Style x:Key="CommandButton" TargetType="controls:PillButton" BasedOn="{StaticResource GhostButton}">
+        <Setter Property="MinHeight" Value="{StaticResource CommandHeight}" />
+        <Setter Property="Height" Value="{StaticResource CommandHeight}" />
+        <Setter Property="Padding" Value="12,0,14,0" />
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Foreground" Value="{StaticResource Fg2Brush}" />
         <Setter Property="HoverForeground" Value="{StaticResource FgBrush}" />
     </Style>
@@ -284,13 +283,6 @@
         <Setter Property="design:Pill.Round" Value="True" />
     </Style>
 
-    <!-- The composer: a field with room to write in. -->
-    <Style x:Key="ComposerBox" TargetType="TextBox" BasedOn="{StaticResource FieldBox}">
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusXl}" />
-        <Setter Property="Padding" Value="16,12,16,12" />
-        <Setter Property="FontSize" Value="14" />
-    </Style>
-
     <!-- The same field, for a secret. Implicit: a PasswordBox beside a
          TextBox should never be two different-looking boxes. -->
     <Style TargetType="PasswordBox">
@@ -318,99 +310,6 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
         <Setter Property="Padding" Value="10,6,10,7" />
-    </Style>
-
-    <!-- ================================================================
-         Segmented control
-         ================================================================ -->
-
-    <!--
-        One segment of the site's .segmented: the four status tabs over a
-        queue. The page lays these in a pill track (SegmentTrack below); the
-        current one is the accent with the bright edge, the rest are quiet
-        text that brightens under the pointer.
-    -->
-    <Style x:Key="FilterTab" TargetType="RadioButton">
-        <Setter Property="design:Pill.Round" Value="True" />
-        <Setter Property="Padding" Value="14,6,14,6" />
-        <Setter Property="Foreground" Value="{StaticResource Fg3Brush}" />
-        <Setter Property="UseSystemFocusVisuals" Value="True" />
-        <Setter Property="FocusVisualMargin" Value="-2" />
-        <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
-        <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="RadioButton">
-                    <Grid Background="Transparent">
-                        <Border
-                            x:Name="Fill"
-                            Background="{StaticResource AccentBrush}"
-                            design:Pill.Round="True"
-                            Opacity="0" />
-                        <Border
-                            x:Name="Edge"
-                            BorderBrush="{StaticResource EdgeOnBrush}"
-                            BorderThickness="1"
-                            design:Pill.Round="True"
-                            Opacity="0" />
-                        <ContentPresenter
-                            x:Name="Body"
-                            Padding="{TemplateBinding Padding}"
-                            Content="{TemplateBinding Content}"
-                            Foreground="{TemplateBinding Foreground}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center" />
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="PointerOver">
-                                    <VisualState.Setters>
-                                        <Setter Target="Body.Foreground" Value="{StaticResource FgBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                                <VisualState x:Name="Pressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="Body.Foreground" Value="{StaticResource FgBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                                <VisualState x:Name="Disabled">
-                                    <VisualState.Setters>
-                                        <Setter Target="Body.Opacity" Value="0.5" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="CheckStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0:0:0.2" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Unchecked" />
-                                <VisualState x:Name="Checked">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Fill" Storyboard.TargetProperty="Opacity" To="0.88" Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Body" Storyboard.TargetProperty="Foreground">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource WhiteBrush}" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Indeterminate" />
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- The pill track the segments sit in. -->
-    <Style x:Key="SegmentTrack" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Film1Brush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Outline10Brush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="design:Pill.Round" Value="True" />
-        <Setter Property="Padding" Value="4" />
     </Style>
 
     <!-- ================================================================
@@ -520,110 +419,6 @@
     </Style>
 
     <!-- ================================================================
-         List rows
-         ================================================================ -->
-
-    <!--
-        A row in a list: a conversation or a visitor.
-
-        Drawn whole rather than through the stock presenter, which marks the
-        selected row with Windows' accent bar and a grey wash. Here a row
-        rests clear, takes a film under the pointer, and when selected is a
-        card of the accent at 14 per cent with its outline at 45 and a lit
-        edge: the site's chip that is on, at row size.
-    -->
-    <Style x:Key="RowItem" TargetType="ListViewItem">
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusXl}" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="Margin" Value="0,0,0,4" />
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="VerticalContentAlignment" Value="Stretch" />
-        <Setter Property="UseSystemFocusVisuals" Value="True" />
-        <Setter Property="FocusVisualMargin" Value="0" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ListViewItem">
-                    <Grid Background="Transparent">
-                        <Border
-                            x:Name="Hover"
-                            Background="{StaticResource Film2Brush}"
-                            CornerRadius="{StaticResource RadiusXl}"
-                            Opacity="0" />
-                        <Border
-                            x:Name="SelectedFill"
-                            Background="{StaticResource AccentSoftBrush}"
-                            BorderBrush="{StaticResource AccentEdgeBrush}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource RadiusXl}"
-                            Opacity="0" />
-                        <Border
-                            x:Name="SelectedEdge"
-                            BorderBrush="{StaticResource Edge2Brush}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource RadiusXl}"
-                            Opacity="0" />
-                        <ContentPresenter
-                            x:Name="ContentPresenter"
-                            Padding="{TemplateBinding Padding}"
-                            Content="{TemplateBinding Content}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}"
-                            ContentTransitions="{TemplateBinding ContentTransitions}"
-                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0:0:0.16" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="PointerOver">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Pressed">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Selected">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="SelectedFill" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="SelectedEdge" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="PointerOverSelected">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="SelectedFill" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="SelectedEdge" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.6" Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="PressedSelected">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="SelectedFill" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="SelectedEdge" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="DisabledStates">
-                                <VisualState x:Name="Enabled" />
-                                <VisualState x:Name="Disabled">
-                                    <VisualState.Setters>
-                                        <Setter Target="ContentPresenter.Opacity" Value="0.5" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- ================================================================
          Small pieces
          ================================================================ -->
 
@@ -636,17 +431,6 @@
         <Setter Property="Padding" Value="9,2,9,3" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Left" />
-    </Style>
-
-    <!-- A round tile carrying a glyph or an initial: the site's empty-icon
-         and avatar shapes. -->
-    <Style x:Key="AvatarTile" TargetType="Border">
-        <Setter Property="Width" Value="38" />
-        <Setter Property="Height" Value="38" />
-        <Setter Property="design:Pill.Round" Value="True" />
-        <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AccentEdgeBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
     </Style>
 
 </ResourceDictionary>
