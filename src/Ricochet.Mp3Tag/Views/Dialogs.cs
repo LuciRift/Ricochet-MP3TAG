@@ -100,7 +100,7 @@ public sealed class Dialogs : IDialogs
         dialog.Resources["ContentDialogMaxHeight"] = 2000d;
         dialog.Resources["OverlayCornerRadius"] = new CornerRadius(24);
         dialog.Resources["ContentDialogCommandSpaceMargin"] = new Thickness(0);
-        dialog.Resources["SmokeFillColorDefaultBrush"] = new SolidColorBrush(Windows.UI.Color.FromArgb(0xB3, 0x04, 0x05, 0x0A));
+        dialog.Resources["SmokeFillColorDefaultBrush"] = new SolidColorBrush(Design.Tokens.Color("ScrimColor"));
 
         var result = -1;
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right };

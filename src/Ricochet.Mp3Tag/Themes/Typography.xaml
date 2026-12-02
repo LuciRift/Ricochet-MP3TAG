@@ -30,17 +30,6 @@
     <FontFamily x:Key="BodyFont">ms-appx:///Assets/Fonts/Geist.ttf#Geist</FontFamily>
     <FontFamily x:Key="MonoFont">ms-appx:///Assets/Fonts/GeistMono.ttf#Geist Mono</FontFamily>
 
-    <!-- display-2, for the one heading on the sign-in screen. -->
-    <Style x:Key="DisplayTitleText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="34" />
-        <Setter Property="FontWeight" Value="ExtraBold" />
-        <Setter Property="CharacterSpacing" Value="-38" />
-        <Setter Property="LineHeight" Value="36" />
-        <Setter Property="Foreground" Value="{StaticResource FgBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-
     <!-- The page heading. One per page, in the header. display-3. -->
     <Style x:Key="PageTitleText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
@@ -144,13 +133,36 @@
         <Setter Property="Foreground" Value="{StaticResource Fg2Brush}" />
     </Style>
 
-    <!-- A stat tile's figure: extrabold, as the site's stat values are. -->
-    <Style x:Key="StatValueText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="34" />
-        <Setter Property="FontWeight" Value="ExtraBold" />
-        <Setter Property="CharacterSpacing" Value="-30" />
+    <!-- A cell in the file list: one line, cut with an ellipsis. -->
+    <Style x:Key="RowText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Foreground" Value="{StaticResource FgBrush}" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- A column heading over the file list. -->
+    <Style x:Key="ColumnHeaderText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="CharacterSpacing" Value="40" />
+        <Setter Property="Foreground" Value="{StaticResource Fg3Brush}" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- The status bar and other one-line notes along an edge. -->
+    <Style x:Key="StatusText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource Fg3Brush}" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
 </ResourceDictionary>

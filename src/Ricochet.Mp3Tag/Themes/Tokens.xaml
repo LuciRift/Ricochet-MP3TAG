@@ -133,7 +133,48 @@
     <CornerRadius x:Key="Radius3Xl">32</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
 
+    <!-- The cover art frame: a little tighter than a card, so a square
+         picture keeps its corners. -->
+    <CornerRadius x:Key="RadiusCover">14</CornerRadius>
+
     <Thickness x:Key="Hairline">1</Thickness>
+
+    <!--
+        Spacing. Every gap, margin and padding in a view is one of these, so
+        the app keeps one rhythm. Code reads them with Tokens.Size in
+        Design/Tokens.cs; markup uses the Thickness forms below.
+    -->
+    <x:Double x:Key="SpaceXs">4</x:Double>
+    <x:Double x:Key="SpaceSm">8</x:Double>
+    <x:Double x:Key="SpaceMd">12</x:Double>
+    <x:Double x:Key="SpaceLg">16</x:Double>
+    <x:Double x:Key="SpaceXl">24</x:Double>
+    <x:Double x:Key="Space2Xl">32</x:Double>
+
+    <!-- The padding inside a panel (rail, list, inspector), and the gutter
+         between the window's edge and the panels. -->
+    <Thickness x:Key="PanelPadding">16</Thickness>
+    <Thickness x:Key="WindowGutter">12</Thickness>
+
+    <!-- The layout's fixed sizes. -->
+    <x:Double x:Key="TitleBarHeight">44</x:Double>
+    <x:Double x:Key="CommandHeight">36</x:Double>
+    <x:Double x:Key="ListHeaderHeight">40</x:Double>
+    <x:Double x:Key="ListRowHeight">34</x:Double>
+    <x:Double x:Key="StatusBarHeight">28</x:Double>
+    <x:Double x:Key="RailWidth">232</x:Double>
+    <x:Double x:Key="RailCompactWidth">56</x:Double>
+    <x:Double x:Key="InspectorWidth">360</x:Double>
+    <x:Double x:Key="InspectorMinWidth">300</x:Double>
+    <x:Double x:Key="InspectorMaxWidth">520</x:Double>
+
+    <!--
+        Colours the code sets on things XAML cannot style: the backdrop grid
+        lines and the scrim behind a sheet. The caption buttons use the text
+        and film colours above. Read in code as Color resources.
+    -->
+    <Color x:Key="GridLineColor">#0CFFFFFF</Color>
+    <Color x:Key="ScrimColor">#B304050A</Color>
 
     <!--
         Motion.
