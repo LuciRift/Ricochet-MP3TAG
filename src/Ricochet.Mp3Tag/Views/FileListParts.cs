@@ -14,7 +14,9 @@ namespace Ricochet.Mp3Tag.Views;
 /// row so a resize moves them all.</summary>
 public static class ColumnLayout
 {
-    public const double Inset = 12;
+    /// <summary>The gutter left of the first column, where a row shows its
+    /// unsaved or error dot.</summary>
+    public const double Inset = 24;
 
     public static List<ColumnDef> Columns { get; private set; } = [];
 
@@ -46,20 +48,31 @@ public static class ColumnLayout
 }
 
 /// <summary>
-/// One row of the file list: a TextBlock per column, laid out at the shared
-/// column widths. A Panel rather than a Grid so a resize is one arrange pass
-/// and nothing is rebuilt.
+/// One row of the file list: a dot in the gutter, then a TextBlock per
+/// column, laid out at the shared column widths. A Panel rather than a Grid
+/// so a resize is one arrange pass and nothing is rebuilt.
 /// </summary>
+/// <remarks>
+/// The dot is the accent for a file with changes not saved yet and red for
+/// a file that could not be read or written, so the state shows without
+/// changing the text itself.
+/// </remarks>
 public sealed partial class RowCells : Panel
 {
+    private const double MarkSize = 6;
+
+    private readonly Microsoft.UI.Xaml.Shapes.Ellipse _mark = new() { Width = MarkSize, Height = MarkSize, Visibility = Visibility.Collapsed };
     private FileRow? _row;
     private static Brush? _fg;
+    private static Brush? _accent;
     private static Brush? _bad;
     private static FontFamily? _mono;
+    private static double _height;
 
     public RowCells()
     {
         Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        Children.Add(_mark);
         DataContextChanged += (_, args) => Bind(args.NewValue as FileRow);
         Loaded += (_, _) => ColumnLayout.Changed += OnLayout;
         Unloaded += (_, _) => ColumnLayout.Changed -= OnLayout;
@@ -87,50 +100,62 @@ public sealed partial class RowCells : Panel
     private void Fill()
     {
         _fg ??= Dialogs.Find("FgBrush");
+        _accent ??= Dialogs.Find("AccentStrongBrush");
         _bad ??= Dialogs.Find("BadBrush");
         _mono ??= (FontFamily)Application.Current.Resources["MonoFont"];
         var cells = _row?.Cells ?? [];
         var columns = ColumnLayout.Columns;
-        while (Children.Count < columns.Count)
+
+        // Children[0] is the dot; the cells follow it.
+        while (Children.Count - 1 < columns.Count)
         {
             Children.Add(new TextBlock
             {
-                FontSize = 12.5,
+                Style = Dialogs.FindStyle("RowText"),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 TextWrapping = TextWrapping.NoWrap,
                 Padding = new Thickness(0, 0, 10, 0),
             });
         }
-        while (Children.Count > columns.Count) Children.RemoveAt(Children.Count - 1);
-        for (var i = 0; i < Children.Count; i++)
+        while (Children.Count - 1 > columns.Count) Children.RemoveAt(Children.Count - 1);
+        for (var i = 0; i < columns.Count; i++)
         {
-            var text = (TextBlock)Children[i];
+            var text = (TextBlock)Children[i + 1];
             text.Text = i < cells.Length ? cells[i] : string.Empty;
-            text.Foreground = _row?.HasError == true ? _bad : _fg;
+            text.Foreground = _fg;
             text.TextAlignment = columns[i].Numeric ? TextAlignment.Right : TextAlignment.Left;
             text.FontFamily = columns[i].Numeric ? _mono : FontFamily.XamlAutoFontFamily;
-            text.FontStyle = _row?.File.IsDirty == true ? Windows.UI.Text.FontStyle.Italic : Windows.UI.Text.FontStyle.Normal;
         }
+
+        var error = _row?.File.Error;
+        var dirty = _row?.File.IsDirty == true;
+        _mark.Visibility = error is not null || dirty ? Visibility.Visible : Visibility.Collapsed;
+        _mark.Fill = error is not null ? _bad : _accent;
+        ToolTipService.SetToolTip(_mark, error ?? (dirty ? "Changes not saved yet" : null));
     }
+
+    private static double RowHeight => _height > 0 ? _height : _height = Design.Tokens.Size("ListRowHeight");
 
     protected override Size MeasureOverride(Size availableSize)
     {
         var columns = ColumnLayout.Columns;
-        for (var i = 0; i < Children.Count && i < columns.Count; i++)
+        _mark.Measure(new Size(MarkSize, MarkSize));
+        for (var i = 0; i < columns.Count && i + 1 < Children.Count; i++)
         {
-            Children[i].Measure(new Size(columns[i].Width, 28));
+            Children[i + 1].Measure(new Size(columns[i].Width, RowHeight));
         }
-        return new Size(ColumnLayout.TotalWidth, 28);
+        return new Size(ColumnLayout.TotalWidth, RowHeight);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
         var columns = ColumnLayout.Columns;
+        _mark.Arrange(new Rect((ColumnLayout.Inset - MarkSize) / 2, (finalSize.Height - MarkSize) / 2, MarkSize, MarkSize));
         var x = ColumnLayout.Inset;
-        for (var i = 0; i < Children.Count && i < columns.Count; i++)
+        for (var i = 0; i < columns.Count && i + 1 < Children.Count; i++)
         {
-            Children[i].Arrange(new Rect(x, 0, columns[i].Width, finalSize.Height));
+            Children[i + 1].Arrange(new Rect(x, 0, columns[i].Width, finalSize.Height));
             x += columns[i].Width;
         }
         return finalSize;
@@ -239,25 +264,27 @@ public sealed class ListHeader
         var label = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 4,
+            Spacing = Design.Tokens.Size("SpaceXs") + 2,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = column.Numeric ? HorizontalAlignment.Right : HorizontalAlignment.Left,
-            Margin = new Thickness(0, 0, column.Numeric ? 12 : 0, 0),
+            Margin = new Thickness(0, 0, column.Numeric ? 10 : 0, 0),
         };
         label.Children.Add(new TextBlock
         {
-            Style = Dialogs.FindStyle("FieldLabel"),
-            Text = column.Name.ToUpperInvariant(),
-            Foreground = Dialogs.Find(sorted ? "FgBrush" : "Fg2Brush"),
+            Style = Dialogs.FindStyle("ColumnHeaderText"),
+            Text = column.Name,
+            Foreground = Dialogs.Find(sorted ? "FgBrush" : "Fg3Brush"),
             TextTrimming = TextTrimming.CharacterEllipsis,
         });
         if (sorted)
         {
+            // An arrow, not a hairline caret: the sort is the one thing in
+            // the header worth finding at a glance.
             label.Children.Add(new FontIcon
             {
-                Glyph = _vm.Settings.SortDescending ? "" : "",
-                FontSize = 9,
-                Foreground = Dialogs.Find("AccentBrush"),
+                Glyph = _vm.Settings.SortDescending ? "" : "",
+                FontSize = 11,
+                Foreground = Dialogs.Find("AccentStrongBrush"),
             });
         }
         cell.Children.Add(label);
@@ -265,7 +292,7 @@ public sealed class ListHeader
         cell.Tapped += (_, _) => _vm.SortBy(column);
         cell.RightTapped += (_, e) => ContextRequested?.Invoke(cell, e);
 
-        var grip = new ResizeGrip { Width = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 6, -4, 6) };
+        var grip = new ResizeGrip { Width = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, -4, 10) };
         grip.Children.Add(new Border { Width = 1, HorizontalAlignment = HorizontalAlignment.Center, Background = Dialogs.Find("LineSoftBrush") });
         var dragging = false;
         double startX = 0, startWidth = 0;

@@ -81,7 +81,12 @@ public sealed partial class MainWindow : Window
         TitleBar.SizeChanged += (_, _) => UpdatePassthrough();
         Menu.SizeChanged += (_, _) => UpdatePassthrough();
 
-        // List and header.
+        // List and header. The header lines up with the rows' cells, past
+        // the gutter where a row shows its unsaved or error dot.
+        HeaderRow.Height = new GridLength(Design.Tokens.Size("ListHeaderHeight"));
+        Header.Padding = new Thickness(ColumnLayout.Inset, 0, 0, 0);
+        ListBarHost.Child = new ListBar(this);
+        BuildLoading();
         _header = new ListHeader(Header, Vm);
         _header.ContextRequested += (cell, e) => ColumnMenu().ShowAt((FrameworkElement)cell!, e.GetPosition((UIElement)cell!));
         Vm.ColumnsChanged += (_, _) => ColumnsChanged();
@@ -96,7 +101,7 @@ public sealed partial class MainWindow : Window
         List.DragItemsStarting += OnDragItemsStarting;
         ListScroller.SizeChanged += (_, _) => UpdateListWidth();
         Vm.RowsRebuilt += (_, _) => RestoreSelection();
-        Vm.Rows.CollectionChanged += (_, _) => Empty.Visibility = Vm.Rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Vm.Rows.CollectionChanged += (_, _) => SyncListState();
 
         // Tag Panel.
         Panel.Attach(Vm);
@@ -133,17 +138,12 @@ public sealed partial class MainWindow : Window
         CommandHost.Children.Add(new CommandRow(this, FilterBar));
 
         // Filter: always on the command bar, F3 goes to it, Esc clears it.
-        FilterBox.TextChanged += (_, _) =>
-        {
-            Vm.Filter = FilterBox.Text;
-            FilterClose.Visibility = FilterBox.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        };
+        FilterBox.TextChanged += (_, _) => Vm.Filter = FilterBox.Text;
         FilterBox.KeyDown += (_, e) =>
         {
             if (e.Key == VirtualKey.Escape) ToggleFilter(false);
             if (e.Key == VirtualKey.Down || e.Key == VirtualKey.Enter) List.Focus(FocusState.Keyboard);
         };
-        FilterClose.Click += (_, _) => ToggleFilter(false);
 
         // Status.
         CancelButton.Click += (_, _) => Vm.Cancel();
@@ -260,6 +260,7 @@ public sealed partial class MainWindow : Window
         if (property is null or nameof(MainViewModel.TotalStatus)) TotalText.Text = Vm.TotalStatus;
         if (property is null or nameof(MainViewModel.Message) or nameof(MainViewModel.FilterError)) SyncMessage();
         if (property is null or nameof(MainViewModel.Busy) or nameof(MainViewModel.UnsavedCount)) SyncState();
+        if (property is null or nameof(MainViewModel.Busy)) SyncListState();
         if (property is null or nameof(MainViewModel.BusyText)) BusyText.Text = Vm.BusyText;
         if (property is null or nameof(MainViewModel.Progress)) BusyBar.Value = Vm.Progress;
     }
@@ -318,6 +319,57 @@ public sealed partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------ list
+
+    private ListState? _listState;
+
+    /// <summary>Shows the rows, or what stands in for them: the empty state,
+    /// placeholder rows while the first files are read, or "No matches"
+    /// when the filter hides every file.</summary>
+    private void SyncListState()
+    {
+        var state = ListPresentation.State(Vm.AllFiles.Count, Vm.Rows.Count, Vm.Busy, Vm.Filter);
+        if (state == _listState) return;
+        _listState = state;
+        Loading.Visibility = state == ListState.Loading ? Visibility.Visible : Visibility.Collapsed;
+        Empty.Visibility = state is ListState.Empty or ListState.NoMatches ? Visibility.Visible : Visibility.Collapsed;
+        if (state == ListState.Empty)
+        {
+            Empty.Glyph = "";
+            Empty.Title = "No files";
+            Empty.Message = "Open a folder (Ctrl+D) or drop folders and audio files here.";
+            Empty.Action = StateButton("Open folder", "SecondaryButton", () => _ = OpenFolderAsync());
+        }
+        else if (state == ListState.NoMatches)
+        {
+            Empty.Glyph = "";
+            Empty.Title = "No matches";
+            Empty.Message = $"None of the {MainViewModel.Plural(Vm.AllFiles.Count, "file")} match the filter.";
+            Empty.Action = StateButton("Clear the filter", "GhostButton", () => ToggleFilter(false));
+        }
+    }
+
+    private static PillButton StateButton(string text, string style, Action run)
+    {
+        var button = new PillButton { Style = Dialogs.FindStyle(style), Content = text };
+        button.Click += (_, _) => run();
+        return button;
+    }
+
+    /// <summary>Placeholder rows, shaped like the visible columns.</summary>
+    private void BuildLoading()
+    {
+        Loading.Children.Clear();
+        var widths = Vm.Columns.Take(6).Select(c => c.Width).ToList();
+        for (var i = 0; i < 8; i++)
+        {
+            // Each row a little different, as real text would be.
+            var row = new SkeletonRow(widths.Select((w, n) => w * (0.6 + ((i + n) % 3) * 0.2)))
+            {
+                Padding = new Thickness(ColumnLayout.Inset, 0, 0, 0),
+            };
+            Loading.Children.Add(row);
+        }
+    }
 
     private void ColumnsChanged()
     {

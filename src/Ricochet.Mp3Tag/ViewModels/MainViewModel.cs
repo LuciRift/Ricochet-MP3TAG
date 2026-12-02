@@ -196,11 +196,7 @@ public sealed class MainViewModel : Observable
 
     private void UpdateStatus()
     {
-        static string Describe(IReadOnlyCollection<AudioFile> files)
-        {
-            var time = TimeSpan.FromSeconds(files.Sum(f => f.Info.Duration.TotalSeconds));
-            return $"{files.Count} {(files.Count == 1 ? "file" : "files")} · {Format.LongDuration(time, false)} · {Format.Size(files.Sum(f => f.Size))}";
-        }
+        static string Describe(IReadOnlyCollection<AudioFile> files) => ListPresentation.Summary(files);
         SelectionStatus = _selected.Count > 0 ? "Selected: " + Describe(_selected.Select(r => r.File).ToList()) : "Nothing selected";
         TotalStatus = Rows.Count == _all.Count ? "Total: " + Describe(_all) : $"Shown: {Rows.Count} of {_all.Count} · " + Describe(Rows.Select(r => r.File).ToList());
     }

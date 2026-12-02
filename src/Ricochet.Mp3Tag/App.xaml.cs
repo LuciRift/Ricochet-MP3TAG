@@ -44,7 +44,7 @@ public partial class App : Application
             // A setting that cannot be read leaves the default motion on.
         }
 
-        Window = new MainWindow(CommandLine.Items(Environment.GetCommandLineArgs().Skip(1)));
+        try { Window = new MainWindow(CommandLine.Items(Environment.GetCommandLineArgs().Skip(1))); } catch (Exception e) { File.WriteAllText(Environment.GetEnvironmentVariable("RICOCHET_MP3TAG_DATA") + "/crash.txt", e.ToString()); throw; }
         Window.Activate();
     }
 }

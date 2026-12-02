@@ -52,6 +52,8 @@
                 HorizontalAlignment="Center"
                 TextAlignment="Center"
                 Style="{StaticResource BodyText}" />
+            <!-- The one thing to do about it, if there is one (set in code). -->
+            <ContentPresenter x:Name="ActionHost" Margin="0,14,0,0" HorizontalAlignment="Center" />
         </StackPanel>
     </Grid>
 </UserControl>

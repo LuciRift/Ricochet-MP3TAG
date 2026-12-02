@@ -40,6 +40,18 @@ public sealed partial class EmptyState : UserControl
         set => SetValue(MessageProperty, value);
     }
 
+    /// <summary>A button for the one thing to do next ("Open folder",
+    /// "Clear the filter"), or null for none.</summary>
+    public UIElement? Action
+    {
+        get => ActionHost.Content as UIElement;
+        set
+        {
+            ActionHost.Content = value;
+            ActionHost.Visibility = value is null ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
+
     private static void OnChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args) =>
         ((EmptyState)sender).Paint();
 
