@@ -1,0 +1,3 @@
+$filename(csv,utf-8)Title;Artist;Album;Track;Year;Length;Size;Last Modified;Path;Filename;
+$loop(%_path%)%title%;%artist%;%album%;%track%;%year%;%_length%;%_file_size%;%_file_mod_date%;%_folderpath%;%_filename_ext%;
+$loopend()build on %_date% with %_app% - the universal tag editor - https://github.com/LuciRift/Ricochet-MP3TAG

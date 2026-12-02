@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Everything Ricochet MP3TAG knows about audio files, with no window in it:
+    reading and writing tags, the scripting language, the filter, converters,
+    actions, export, playlists, undo and the online tag sources. The WinUI app
+    is a view over this, and the tests drive it directly.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>Ricochet.Mp3Tag.Core</RootNamespace>
+    <Platforms>x64;ARM64;AnyCPU</Platforms>
+    <UseWindowsForms>false</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+    <PackageReference Include="System.IO.Hashing" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ricochet.Mp3Tag.Tests" />
+  </ItemGroup>
+
+  <!-- The default export templates ship beside the exe and are copied into
+       the data folder on first run. -->
+  <ItemGroup>
+    <Content Include="Templates\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

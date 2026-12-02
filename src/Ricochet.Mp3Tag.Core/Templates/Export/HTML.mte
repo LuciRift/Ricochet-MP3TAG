@@ -1,0 +1,24 @@
+$filename(html,utf-8)<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Music list</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#04050A;color:#F5F7FC;margin:32px}
+h1{font-weight:700;letter-spacing:-.02em}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;color:#A6ACC0;font-weight:600;border-bottom:1px solid #212637;padding:8px}
+td{border-bottom:1px solid #151925;padding:8px}
+tr:hover td{background:#0E111A}
+.foot{color:#6E748C;font-size:12px;margin-top:16px}
+</style>
+</head>
+<body>
+<h1>Music list</h1>
+<table>
+<tr><th>#</th><th>Artist</th><th>Title</th><th>Album</th><th>Track</th><th>Year</th><th>Length</th><th>Bitrate</th></tr>
+$loop(%_path%)<tr><td>%_counter%</td><td>$replace(%artist%,&,&amp;,<,&lt;)</td><td>$replace(%title%,&,&amp;,<,&lt;)</td><td>$replace(%album%,&,&amp;,<,&lt;)</td><td>%track%</td><td>%year%</td><td>%_length%</td><td>%_bitrate% kbps</td></tr>
+$loopend()</table>
+<p class="foot">%_total_files% files &middot; %_total_time% &middot; %_total_size% &middot; %_date% &middot; %_app%</p>
+</body>
+</html>

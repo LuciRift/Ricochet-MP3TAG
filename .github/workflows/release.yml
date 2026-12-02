@@ -1,0 +1,245 @@
+# Builds the Velopack installers and attaches them to a GitHub release.
+#
+# Triggered by publishing a release (tag vX.Y.Z) or by hand. A manual run
+# with version X.Y.Z uploads to the release tagged vX.Y.Z, creating it as a
+# draft if it does not exist yet.
+#
+# See docs/RELEASING.md.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, without the leading v (e.g. 1.2.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.version }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  VPK_VERSION: "1.2.161"
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Work out the version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_PRE: ${{ github.event.release.prerelease }}
+          INPUT_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:EVENT_NAME -eq 'release') {
+            $tag = $env:RELEASE_TAG
+            $name = if ($env:RELEASE_NAME) { $env:RELEASE_NAME } else { $tag }
+            $pre = $env:RELEASE_PRE -eq 'true'
+          } else {
+            $tag = 'v' + ($env:INPUT_VERSION -replace '^v', '')
+            $name = $tag
+            $pre = $false
+          }
+          $version = $tag -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$') {
+            throw "'$tag' is not a semantic version tag (expected vX.Y.Z)."
+          }
+          if ($version -match '-') { $pre = $true }
+
+          # A release that already carries both channels' manifests was filled
+          # completely by an earlier run (e.g. a manual run that created it as
+          # a draft, which was then published). A release with only some of
+          # its files is finished by the upload step below, channel by channel.
+          $skip = $false
+          if ($env:EVENT_NAME -eq 'release') {
+            $assets = gh release view $tag --repo $env:GITHUB_REPOSITORY --json assets --jq '.assets[].name'
+            if (($assets -contains 'releases.win.json') -and ($assets -contains 'releases.win-arm64.json')) {
+              Write-Host "::notice::$tag already has its installers; nothing to do."
+              $skip = $true
+            }
+          }
+          "skip=$($skip.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag"         >> $env:GITHUB_OUTPUT
+          "name=$name"       >> $env:GITHUB_OUTPUT
+          "pre=$($pre.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "Building $version for tag $tag (prerelease: $pre)"
+
+      - uses: actions/checkout@v5
+        if: steps.version.outputs.skip != 'true'
+        with:
+          # A published release builds its own tag. A manual run builds the
+          # branch it was started from; the upload creates the tag there.
+          ref: ${{ github.event_name == 'release' && steps.version.outputs.tag || '' }}
+
+      - uses: actions/setup-dotnet@v5
+        if: steps.version.outputs.skip != 'true'
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Velopack CLI
+        if: steps.version.outputs.skip != 'true'
+        run: |
+          dotnet tool install --global vpk --version $env:VPK_VERSION
+          vpk -h | Select-Object -First 3
+
+      - name: Test
+        if: steps.version.outputs.skip != 'true'
+        run: dotnet test tests/LuciRift.SSH.Tests/LuciRift.SSH.Tests.csproj --configuration Release -p:Platform=x64
+
+      - name: Build installers and upload them to the release
+        if: steps.version.outputs.skip != 'true'
+        env:
+          VPK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_URL: https://github.com/${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_NAME: ${{ steps.version.outputs.name }}
+          PRE: ${{ steps.version.outputs.pre }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $installer = Join-Path $env:GITHUB_WORKSPACE 'publish\installer'
+          $preArg = if ($env:PRE -eq 'true') { @('--pre') } else { @() }
+          # Only matters when the upload has to create the release (manual run).
+          $commitArg = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { @('--targetCommitish', $env:GITHUB_SHA) } else { @() }
+
+          # The names already attached to the release, or none if it does not
+          # exist yet (a manual run creates it on its first upload).
+          function Get-ReleaseAssets {
+            $names = gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json assets --jq '.assets[].name' 2>$null
+            if ($LASTEXITCODE -ne 0) { $global:LASTEXITCODE = 0; return @() }
+            return @($names)
+          }
+
+          # Exactly the files vpk uploads for one channel: what pack listed in
+          # assets.<channel>.json (installer, portable zip, full and delta
+          # packages), the channel's releases.<channel>.json feed, and the
+          # legacy RELEASES file on the default channel. Never anything of the
+          # other channel, so clearing these cannot undo a finished channel.
+          function Get-ChannelFiles([string]$channel) {
+            $list = Get-Content (Join-Path $installer "assets.$channel.json") -Raw | ConvertFrom-Json
+            $names = @($list | ForEach-Object { $_.RelativeFileName }) + "releases.$channel.json"
+            if ($channel -eq 'win') { $names += 'RELEASES' }
+            return $names
+          }
+
+          foreach ($runtime in 'win-x64', 'win-arm64') {
+            $channel = if ($runtime -eq 'win-arm64') { 'win-arm64' } else { 'win' }
+            Write-Host "::group::$runtime (channel $channel)"
+
+            # The feed is uploaded last, so a release that has it already got
+            # this whole channel from an earlier attempt.
+            if ((Get-ReleaseAssets) -contains "releases.$channel.json") {
+              Write-Host "$channel is already complete on $env:TAG; skipping it."
+              Write-Host "::endgroup::"
+              continue
+            }
+
+            # The previous release of this channel, so pack can build a delta.
+            # The first release has none; that is not an error.
+            vpk download github --repoUrl $env:REPO_URL --token $env:VPK_TOKEN `
+              --channel $channel --outputDir $installer @preArg
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "::warning::No previous $channel release downloaded; building without a delta."
+              $global:LASTEXITCODE = 0
+            }
+
+            ./build-installer.ps1 -Version $env:VERSION -Runtime $runtime -KeepExisting
+            if (-not $?) { throw "build-installer.ps1 failed for $runtime" }
+
+            # GitHub sometimes reports an upload as failed after the file has
+            # landed, and vpk's own retry then stops on "already_exists". So
+            # every attempt first removes whatever this channel left behind,
+            # which also lets a re-run of the job finish a half-done release.
+            $files = Get-ChannelFiles $channel
+            $uploaded = $false
+            for ($attempt = 1; $attempt -le 3 -and -not $uploaded; $attempt++) {
+              $present = Get-ReleaseAssets
+              foreach ($name in $files) {
+                if ($present -contains $name) {
+                  Write-Host "Removing $name left by an earlier attempt."
+                  gh release delete-asset $env:TAG $name --repo $env:GITHUB_REPOSITORY --yes
+                  if ($LASTEXITCODE -ne 0) { throw "Could not remove $name from $env:TAG" }
+                }
+              }
+
+              vpk upload github --repoUrl $env:REPO_URL --token $env:VPK_TOKEN `
+                --channel $channel --outputDir $installer `
+                --merge --tag $env:TAG --releaseName $env:RELEASE_NAME @preArg @commitArg
+              if ($LASTEXITCODE -eq 0) {
+                $uploaded = $true
+              } else {
+                $global:LASTEXITCODE = 0
+                Write-Host "::warning::Upload attempt $attempt for $channel failed."
+                if ($attempt -lt 3) { Start-Sleep -Seconds (15 * $attempt) }
+              }
+            }
+            if (-not $uploaded) { throw "vpk upload failed for $runtime after 3 attempts" }
+
+            Write-Host "::endgroup::"
+          }
+
+      - name: Keep the installers as a workflow artifact
+        if: always() && steps.version.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ steps.version.outputs.version }}
+          path: |
+            publish/installer/*Setup.exe
+            publish/installer/*Portable.zip
+          if-no-files-found: ignore
+
+  # The Linux packages, attached to the same release once the Windows job has
+  # made sure it exists. --clobber makes a re-run replace a half-uploaded file.
+  linux:
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Work out the version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT_NAME" = "release" ]; then tag="$RELEASE_TAG"; else tag="v${INPUT_VERSION#v}"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'release' && steps.version.outputs.tag || '' }}
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the packages
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ./build-linux.sh "$VERSION" linux-x64
+          ./build-linux.sh "$VERSION" linux-arm64
+
+      - name: Upload them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release upload "$TAG" publish/linux/*.deb --repo "$GITHUB_REPOSITORY" --clobber

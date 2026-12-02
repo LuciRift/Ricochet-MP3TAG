@@ -1,0 +1,16 @@
+# Build output
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+.vscode/
+*.binlog
+
+# Test results
+TestResults/
+
+# Local tooling
+node_modules/
+.venv/

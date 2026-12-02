@@ -1,0 +1,22 @@
+<Project>
+
+  <!--
+    Shared settings for Ricochet MP3TAG and its tests: the language level,
+    nullable reference types, and warnings treated as errors.
+  -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <NeutralLanguage>en</NeutralLanguage>
+    <Authors>LuciRift</Authors>
+    <Product>Ricochet MP3TAG</Product>
+    <Copyright>Copyright (c) LuciRift. MIT licensed.</Copyright>
+    <!-- The release workflow passes -p:Version from the tag. -->
+    <Version>0.1.0</Version>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+</Project>

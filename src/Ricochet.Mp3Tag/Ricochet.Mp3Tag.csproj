@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Unpackaged on purpose: a plain .exe wrapped by Velopack, so there is no
+    MSIX to sign and the installer needs no administrator rights.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>Ricochet.Mp3Tag</RootNamespace>
+    <AssemblyName>Ricochet.Mp3Tag</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <!--
+      On, despite never being packaged as an MSIX: this flag is what carries
+      compiled XAML (.xbf) and the resource index (.pri) into a publish.
+      Without it `dotnet publish` produces an app that dies on launch.
+    -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <SelfContained>false</SelfContained>
+    <!-- Program.cs replaces the generated Main so Velopack's install hooks
+         run before any UI exists. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <!-- Registers WinAppSDK WinRT classes at runtime; the custom app.manifest
+         displaces the SDK's own manifest entries. -->
+    <WindowsAppSdkUndockedRegFreeWinRTInitialize>true</WindowsAppSdkUndockedRegFreeWinRTInitialize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ricochet.Mp3Tag.Core\Ricochet.Mp3Tag.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    The WinAppSDK globs Assets into the build output but not the publish
+    output, so everything the app loads at runtime is named here for publish.
+  -->
+  <ItemGroup>
+    <Content Update="Assets\Fonts\*.ttf" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="Assets\Fonts\*LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="Assets\app.ico" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="Assets\app-*.png" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

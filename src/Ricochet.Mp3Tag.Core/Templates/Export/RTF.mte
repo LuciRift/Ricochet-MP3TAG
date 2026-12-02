@@ -1,0 +1,7 @@
+$filename(rtf,ansi){\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}\fs20
+{\b\fs32 Music list\par}\par
+$loop(%album%){\b $replace(%albumartist%,\,\,{,\{,},\}) - $replace(%album%,\,\,{,\{,},\})[ (%year%)]\par}
+$loop(%track%)$num(%track%,2). $replace(%title%,\,\,{,\{,},\}) \tab %_length%\par
+$loopend()\par
+$loopend()%_total_files% files, %_total_time%\par
+}
