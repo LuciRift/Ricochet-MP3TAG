@@ -12,7 +12,7 @@ namespace Ricochet.Mp3Tag.Core.Scripting;
 /// takes. A function's result counts as "having a value" for <c>[...]</c> if
 /// any placeholder among the arguments it evaluated had one.
 /// </remarks>
-internal static class Functions
+public static class Functions
 {
     /// <summary>Names shown in the format string helper menu, with a usage line.</summary>
     public static readonly (string Name, string Usage)[] Catalogue =
@@ -97,7 +97,7 @@ internal static class Functions
 
     private static string N(long n) => n.ToString(CultureInfo.InvariantCulture);
 
-    public static Value Call(FuncNode fn, ScriptContext ctx)
+    internal static Value Call(FuncNode fn, ScriptContext ctx)
     {
         var a = new Args(fn, ctx);
         var result = Dispatch(fn.Name.ToLowerInvariant(), a, ctx);

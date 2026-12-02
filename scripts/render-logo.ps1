@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-  Renders the LuciRift SSH logo SVGs to PNGs and packs the app icon.
+  Renders the Ricochet MP3TAG logo SVGs to PNGs and packs the app icon.
 
 .DESCRIPTION
   Sources:   branding/logo.svg        (full detail, used for > 32px)
              branding/logo-small.svg  (simplified, used for 16-32px)
   Outputs:   branding/png/logo-{16,24,32,48,64,128,256,512}.png
-             src/LuciRift.SSH/Assets/app.ico   (PNG-compressed 16/20/24/32/40/48/64/256)
-             src/LuciRift.SSH/Assets/app-48.png, app-256.png
+             src/Ricochet.Mp3Tag/Assets/app.ico   (PNG-compressed 16/20/24/32/40/48/64/256)
+             src/Ricochet.Mp3Tag/Assets/app-48.png, app-256.png
 
   Rendering uses resvg (@resvg/resvg-js) through Node.js. The npm package is
   installed once into -ToolsDir and reused on later runs. Safe to re-run.
@@ -17,14 +17,14 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ToolsDir = (Join-Path $env:LOCALAPPDATA 'LuciRift-SSH\logo-tools')
+    [string]$ToolsDir = (Join-Path $env:LOCALAPPDATA 'Ricochet-MP3TAG\logo-tools')
 )
 
 $ErrorActionPreference = 'Stop'
 $repo      = Split-Path -Parent $PSScriptRoot
 $branding  = Join-Path $repo 'branding'
 $pngDir    = Join-Path $branding 'png'
-$assetsDir = Join-Path $repo 'src\LuciRift.SSH\Assets'
+$assetsDir = Join-Path $repo 'src\Ricochet.Mp3Tag\Assets'
 $bigSvg    = Join-Path $branding 'logo.svg'
 $smallSvg  = Join-Path $branding 'logo-small.svg'
 $smallMax  = 32   # sizes at or below this use logo-small.svg
@@ -40,7 +40,7 @@ if (-not (Test-Path $resvgPkg)) {
     New-Item -ItemType Directory -Force $ToolsDir | Out-Null
     Push-Location $ToolsDir
     try {
-        if (-not (Test-Path 'package.json')) { '{ "name": "lucirift-logo-tools", "private": true }' | Set-Content -Encoding ascii 'package.json' }
+        if (-not (Test-Path 'package.json')) { '{ "name": "ricochet-logo-tools", "private": true }' | Set-Content -Encoding ascii 'package.json' }
         & npm install --no-audit --no-fund '@resvg/resvg-js@2.6.2' | Out-Host
         if ($LASTEXITCODE -ne 0) { throw 'npm install failed.' }
     } finally { Pop-Location }

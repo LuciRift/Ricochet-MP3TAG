@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds Setup.exe for LuciRift SSH.
+  Builds Setup.exe for Ricochet MP3TAG.
 
 .DESCRIPTION
   Publishes the app fully self-contained and wraps it with Velopack. The
@@ -25,8 +25,8 @@
                            either turns a prerequisite back on.
 
   Channels: win-x64 packs on the default "win" channel and produces
-  LuciRiftSSH-win-Setup.exe; win-arm64 packs on "win-arm64" and produces
-  LuciRiftSSH-win-arm64-Setup.exe. Both can share publish\installer.
+  RicochetMP3TAG-win-Setup.exe; win-arm64 packs on "win-arm64" and produces
+  RicochetMP3TAG-win-arm64-Setup.exe. Both can share publish\installer.
 
   Run it from anywhere:
       pwsh ./build-installer.ps1
@@ -56,7 +56,7 @@ param(
 $ErrorActionPreference = 'Continue'
 
 $root = $PSScriptRoot
-$project = Join-Path $root "src\LuciRift.SSH"
+$project = Join-Path $root "src\Ricochet.Mp3Tag"
 $publish = Join-Path $root "publish\$Runtime"
 $output = Join-Path $root "publish\installer"
 $icon = Join-Path $project "Assets\app.ico"
@@ -108,13 +108,13 @@ dotnet publish $project `
   -p:Version=$Version `
   --output $publish `
   --nologo
-if (-not (Test-Path (Join-Path $publish "LuciRift.SSH.exe"))) {
+if (-not (Test-Path (Join-Path $publish "Ricochet.Mp3Tag.exe"))) {
   throw "publish produced no executable"
 }
 
 # The things whose absence produces an app that installs and then does
 # nothing. Checked rather than assumed, because both failed silently once.
-foreach ($needed in "LuciRift.SSH.pri", "Assets\Fonts\Archivo.ttf", "Assets\Fonts\Geist.ttf", "Assets\Fonts\GeistMono.ttf", "LuciRift.SSH.exe") {
+foreach ($needed in "Ricochet.Mp3Tag.pri", "Assets\Fonts\Archivo.ttf", "Assets\Fonts\Geist.ttf", "Assets\Fonts\GeistMono.ttf", "Assets\app.ico", "Templates\Export\HTML.mte", "Ricochet.Mp3Tag.exe") {
   if (-not (Test-Path (Join-Path $publish $needed))) {
     throw "The publish is missing $needed. An installer built from it would not run."
   }
@@ -130,7 +130,7 @@ if ($SkipLaunchTest) {
   Write-Host "Skipping the launch check: this $hostArch machine cannot run a $Runtime build." -ForegroundColor Yellow
 } else {
   Write-Host "Checking the published app starts..." -ForegroundColor Cyan
-  $probe = Start-Process -FilePath (Join-Path $publish "LuciRift.SSH.exe") -PassThru -WorkingDirectory $publish
+  $probe = Start-Process -FilePath (Join-Path $publish "Ricochet.Mp3Tag.exe") -PassThru -WorkingDirectory $publish
   Start-Sleep -Seconds 10
   if ($probe.HasExited) {
     throw "The published app exited immediately (code $($probe.ExitCode)). Building an installer from it would ship that."
@@ -142,12 +142,12 @@ Write-Host "Packing the installer on channel '$channel'..." -ForegroundColor Cya
 if ((Test-Path $output) -and -not $KeepExisting) { Remove-Item -Recurse -Force $output }
 New-Item -ItemType Directory -Force $output | Out-Null
 vpk pack `
-  --packId LuciRiftSSH `
-  --packTitle "LuciRift SSH" `
+  --packId RicochetMP3TAG `
+  --packTitle "Ricochet MP3TAG" `
   --packAuthors "LuciRift" `
   --packVersion $Version `
   --packDir $publish `
-  --mainExe LuciRift.SSH.exe `
+  --mainExe Ricochet.Mp3Tag.exe `
   --icon $icon `
   --outputDir $output `
   --runtime $Runtime `
@@ -155,7 +155,7 @@ vpk pack `
   --shortcuts "StartMenuRoot,Desktop"
 if ($LASTEXITCODE -ne 0) { throw "vpk pack failed with exit code $LASTEXITCODE" }
 
-$setupName = "LuciRiftSSH-$channel-Setup.exe"
+$setupName = "RicochetMP3TAG-$channel-Setup.exe"
 $setupPath = Join-Path $output $setupName
 if (-not (Test-Path $setupPath)) { throw "pack produced no $setupName" }
 

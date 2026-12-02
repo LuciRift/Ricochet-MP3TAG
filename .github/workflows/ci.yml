@@ -32,25 +32,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build
-        run: dotnet build src/LuciRift.SSH/LuciRift.SSH.csproj --configuration Release -p:Platform=x64
+        run: dotnet build src/Ricochet.Mp3Tag/Ricochet.Mp3Tag.csproj --configuration Release -p:Platform=x64
 
       - name: Test
-        run: dotnet test tests/LuciRift.SSH.Tests/LuciRift.SSH.Tests.csproj --configuration Release -p:Platform=x64
-
-  # The Avalonia build for Linux, packaged as a .deb so the packaging is
-  # exercised too. Zorin OS 18 is built on Ubuntu 24.04.
-  linux:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Build
-        run: dotnet build src/LuciRift.SSH.Linux/LuciRift.SSH.Linux.csproj --configuration Release
-
-      - name: Package
-        run: ./build-linux.sh 0.0.0-ci linux-x64
+        run: dotnet test tests/Ricochet.Mp3Tag.Tests/Ricochet.Mp3Tag.Tests.csproj --configuration Release -p:Platform=x64

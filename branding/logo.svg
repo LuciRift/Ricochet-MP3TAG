@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Ricochet MP3TAG</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#171B27"/>
+      <stop offset="0.55" stop-color="#0E111A"/>
+      <stop offset="1" stop-color="#0A0C13"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="0.25" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="256" cy="0" r="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8FB6FF" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#8FB6FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="150" x2="0" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#619FFF"/>
+      <stop offset="0.5" stop-color="#4C8CEF"/>
+      <stop offset="1" stop-color="#1F6FEB"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <clipPath id="tileClip">
+      <rect x="16" y="16" width="480" height="480" rx="88"/>
+    </clipPath>
+  </defs>
+
+  <rect x="16" y="16" width="480" height="480" rx="88" fill="url(#tile)"/>
+  <g clip-path="url(#tileClip)">
+    <rect x="16" y="16" width="480" height="300" fill="url(#sheen)"/>
+    <g filter="url(#glow)" opacity="0.5" stroke="#1F6FEB" fill="none" stroke-width="30" stroke-linejoin="round">
+      <path d="M 112 268 L 190 190 H 372 a 26 26 0 0 1 26 26 V 320 a 26 26 0 0 1 -26 26 H 190 Z"/>
+    </g>
+  </g>
+  <rect x="17" y="17" width="478" height="478" rx="87" fill="none" stroke="url(#edge)" stroke-width="2"/>
+
+  <!-- The ricochet: the note's path bouncing in from the top -->
+  <g fill="#8FB6FF">
+    <circle cx="150" cy="104" r="9" opacity="0.35"/>
+    <circle cx="198" cy="132" r="11" opacity="0.55"/>
+    <circle cx="250" cy="122" r="12" opacity="0.8"/>
+  </g>
+
+  <!-- The tag -->
+  <path d="M 112 268 L 190 190 H 372 a 26 26 0 0 1 26 26 V 320 a 26 26 0 0 1 -26 26 H 190 Z"
+        fill="none" stroke="url(#accent)" stroke-width="28" stroke-linejoin="round"/>
+  <circle cx="180" cy="268" r="17" fill="url(#accent)"/>
+
+  <!-- The note -->
+  <g fill="#EAF1FF">
+    <ellipse cx="274" cy="306" rx="30" ry="23" transform="rotate(-22 274 306)"/>
+    <rect x="290" y="148" width="15" height="160" rx="7.5"/>
+    <path d="M 297 148 C 330 160 352 180 344 222 C 340 200 324 190 297 186 Z"/>
+  </g>
+</svg>

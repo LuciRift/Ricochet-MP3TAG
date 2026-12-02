@@ -6,20 +6,34 @@
     xmlns:views="using:Ricochet.Mp3Tag.Views"
     xmlns:controls="using:Ricochet.Mp3Tag.Views.Controls">
 
-    <Grid x:Name="Root" Background="{StaticResource InkBrush}">
+    <Grid x:Name="Root" Background="{StaticResource InkBrush}" AllowDrop="True">
+
+        <Grid.Resources>
+            <!-- One row of the file list: the cells are laid out in code at
+                 the header's column widths. -->
+            <DataTemplate x:Key="RowTemplate">
+                <views:RowCells />
+            </DataTemplate>
+            <Style x:Key="FileRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                <Setter Property="MinHeight" Value="28" />
+                <Setter Property="Height" Value="28" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            </Style>
+        </Grid.Resources>
 
         <Grid.RowDefinitions>
             <RowDefinition Height="52" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--
-            The backdrop, behind everything and hit-testing to nothing: the
-            accent wash off the top left, the companion off the top right, a
-            breath of white in the corner, and the 72 pixel hairline grid
-            fading down the window (drawn in MainWindow.xaml.cs).
-        -->
-        <Canvas x:Name="Backdrop" IsHitTestVisible="False" Grid.RowSpan="2">
+        <!-- The backdrop: the accent wash, the companion and the 72 pixel
+             hairline grid (drawn in MainWindow.xaml.cs). -->
+        <Canvas x:Name="Backdrop" IsHitTestVisible="False" Grid.RowSpan="4">
             <Canvas x:Name="GridLines" />
             <Ellipse
                 Canvas.Left="-520"
@@ -41,10 +55,11 @@
                 Fill="{StaticResource AuroraWhiteBrush}" />
         </Canvas>
 
-        <!-- The title bar, drawn rather than left to the system. The right
-             side is left clear for the caption buttons. -->
-        <Grid x:Name="TitleBar" Grid.Row="0" Padding="18,0,148,0" ColumnSpacing="12">
+        <!-- The title bar: logo, name, the menu, the folder, the state. The
+             menu is a passthrough region; the rest drags the window. -->
+        <Grid x:Name="TitleBar" Grid.Row="0" Padding="18,0,148,0" ColumnSpacing="12" Background="Transparent">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -59,139 +74,147 @@
                 Source="ms-appx:///Assets/app-48.png"
                 AutomationProperties.AccessibilityView="Raw" />
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <TextBlock
-                    VerticalAlignment="Center"
-                    FontFamily="{StaticResource DisplayFont}"
-                    FontSize="14"
-                    FontWeight="Bold"
-                    CharacterSpacing="-10"
-                    Foreground="{StaticResource FgBrush}"
-                    Text="Ricochet MP3TAG" />
+            <TextBlock
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                FontFamily="{StaticResource DisplayFont}"
+                FontSize="14"
+                FontWeight="Bold"
+                CharacterSpacing="-10"
+                Foreground="{StaticResource FgBrush}"
+                Text="Ricochet MP3TAG" />
+
+            <MenuBar x:Name="Menu" Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0" />
+
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="6,0,0,0">
                 <Ellipse Width="3" Height="3" VerticalAlignment="Center" Fill="{StaticResource Fg3Brush}" />
                 <TextBlock
+                    x:Name="SubtitleText"
                     VerticalAlignment="Center"
                     Style="{StaticResource MutedText}"
                     FontSize="12.5"
                     TextWrapping="NoWrap"
-                    TextTrimming="CharacterEllipsis"
-                    Text="{x:Bind Shell.Subtitle, Mode=OneWay}" />
+                    TextTrimming="CharacterEllipsis" />
             </StackPanel>
 
-            <!-- Whether anything is connected, always visible. -->
-            <controls:StatusPill
-                Grid.Column="3"
-                VerticalAlignment="Center"
-                Label="{x:Bind Shell.Connection, Mode=OneWay}"
-                IsGood="{x:Bind Shell.Live, Mode=OneWay}" />
+            <controls:StatusPill x:Name="StatePill" Grid.Column="4" VerticalAlignment="Center" />
         </Grid>
 
-        <Grid Grid.Row="1" Padding="12,0,12,12" ColumnSpacing="12">
+        <!-- The toolbar. -->
+        <Grid x:Name="Toolbar" Grid.Row="1" Padding="12,0,12,10" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ScrollViewer
+                Grid.Column="0"
+                HorizontalScrollMode="Auto"
+                HorizontalScrollBarVisibility="Hidden"
+                VerticalScrollMode="Disabled"
+                VerticalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="ToolButtons" Orientation="Horizontal" Spacing="6" />
+            </ScrollViewer>
+            <Grid x:Name="FilterBar" Grid.Column="1" Width="360" Visibility="Collapsed" ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox
+                    x:Name="FilterBox"
+                    Style="{StaticResource SearchFieldBox}"
+                    PlaceholderText="Filter: words, or genre IS rock AND year GREATER 1990"
+                    AutomationProperties.Name="Filter" />
+                <controls:PillButton
+                    Grid.Column="1"
+                    x:Name="FilterClose"
+                    Style="{StaticResource IconButtonSmall}"
+                    ToolTipService.ToolTip="Close the filter (F3)"
+                    AutomationProperties.Name="Close the filter">
+                    <FontIcon Glyph="&#xE711;" FontSize="11" />
+                </controls:PillButton>
+            </Grid>
+        </Grid>
+
+        <!-- The Tag Panel, the splitter, the file list. -->
+        <Grid Grid.Row="2" Padding="12,0,12,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="PanelColumn" Width="330" />
+                <ColumnDefinition x:Name="SplitterColumn" Width="12" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- The sidebar: four places, with the number of open sessions on
-                 its tab. -->
             <controls:GlassPanel
+                x:Name="TagPanelHost"
                 Grid.Column="0"
-                Width="236"
-                Padding="12,16,12,12"
+                Padding="0"
                 Style="{StaticResource StrongPanel}">
-                <Grid RowSpacing="6">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <TextBlock Grid.Row="0" Margin="14,0,0,6" Style="{StaticResource RuleText}" Text="CONNECT" />
-
-                    <StackPanel Grid.Row="1" Spacing="4">
-                        <RadioButton
-                            x:Name="ServersTab"
-                            Style="{StaticResource RailTab}"
-                            AutomationProperties.Name="Servers"
-                            IsChecked="True"
-                            Checked="OnTabChecked"
-                            Tag="servers">
-                            <controls:RailLabel Glyph="&#xE968;" Text="Servers" Count="0" />
-                        </RadioButton>
-
-                        <RadioButton
-                            x:Name="SessionsTab"
-                            Style="{StaticResource RailTab}"
-                            AutomationProperties.Name="Sessions"
-                            Checked="OnTabChecked"
-                            Tag="sessions">
-                            <controls:RailLabel Glyph="&#xE756;" Text="Sessions" Count="{x:Bind Shell.Sessions.Count, Mode=OneWay}" />
-                        </RadioButton>
-                    </StackPanel>
-
-                    <TextBlock Grid.Row="2" Margin="14,18,0,6" Style="{StaticResource RuleText}" Text="APP" />
-
-                    <StackPanel Grid.Row="3" Spacing="4">
-                        <RadioButton
-                            x:Name="HostsTab"
-                            Style="{StaticResource RailTab}"
-                            AutomationProperties.Name="Known hosts"
-                            Checked="OnTabChecked"
-                            Tag="hosts">
-                            <controls:RailLabel Glyph="&#xE72E;" Text="Known hosts" Count="0" />
-                        </RadioButton>
-
-                        <RadioButton
-                            x:Name="SettingsTab"
-                            Style="{StaticResource RailTab}"
-                            AutomationProperties.Name="Settings"
-                            Checked="OnTabChecked"
-                            Tag="settings">
-                            <controls:RailLabel Glyph="&#xE713;" Text="Settings" Count="0" />
-                        </RadioButton>
-                    </StackPanel>
-
-                    <!-- What this is, where the account card sits in the
-                         support console. -->
-                    <controls:GlassPanel
-                        Grid.Row="5"
-                        Padding="10,10,14,10"
-                        Style="{StaticResource InsetPanel}">
-                        <Grid ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Image
-                                Grid.Column="0"
-                                Width="34"
-                                Height="34"
-                                Source="ms-appx:///Assets/app-256.png"
-                                AutomationProperties.AccessibilityView="Raw" />
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                                <TextBlock Style="{StaticResource CardTitleText}" FontSize="13" Text="Ricochet MP3TAG" />
-                                <TextBlock
-                                    Style="{StaticResource MutedText}"
-                                    FontSize="11"
-                                    TextWrapping="NoWrap"
-                                    Text="{x:Bind VersionLine}" />
-                            </StackPanel>
-                        </Grid>
-                    </controls:GlassPanel>
-                </Grid>
+                <views:TagPanel x:Name="Panel" />
             </controls:GlassPanel>
 
-            <!-- Every page is built once and shown or hidden, never navigated
-                 to, so a terminal or a half-filled form survives switching. -->
-            <Grid Grid.Column="1">
-                <views:ServersPage x:Name="ServersView" Shell="{x:Bind Shell}" />
-                <views:SessionsPage x:Name="SessionsView" Shell="{x:Bind Shell}" Visibility="Collapsed" />
-                <views:KnownHostsPage x:Name="HostsView" Shell="{x:Bind Shell}" Visibility="Collapsed" />
-                <views:SettingsPage x:Name="SettingsView" Shell="{x:Bind Shell}" Visibility="Collapsed" />
-            </Grid>
+            <views:Splitter x:Name="PanelSplitter" Grid.Column="1" />
+
+            <controls:GlassPanel Grid.Column="2" Padding="0" Style="{StaticResource StrongPanel}">
+                <Grid>
+                    <ScrollViewer
+                        x:Name="ListScroller"
+                        HorizontalScrollMode="Auto"
+                        HorizontalScrollBarVisibility="Auto"
+                        VerticalScrollMode="Disabled"
+                        VerticalScrollBarVisibility="Disabled"
+                        ZoomMode="Disabled">
+                        <Grid x:Name="ListGrid" HorizontalAlignment="Left">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <StackPanel x:Name="Header" Orientation="Horizontal" Padding="12,0,0,0" BorderThickness="0,0,0,1" BorderBrush="{StaticResource LineSoftBrush}" />
+                            <ListView
+                                x:Name="List"
+                                Grid.Row="1"
+                                SelectionMode="Extended"
+                                IsMultiSelectCheckBoxEnabled="False"
+                                ItemTemplate="{StaticResource RowTemplate}"
+                                ItemContainerStyle="{StaticResource FileRowStyle}"
+                                AllowDrop="True"
+                                CanDragItems="True"
+                                IsItemClickEnabled="False"
+                                TabNavigation="Once"
+                                AutomationProperties.Name="Files">
+                                <!-- The stock selected fill is too faint on the dark
+                                     glass: selected rows take the accent wash. -->
+                                <ListView.Resources>
+                                    <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="AccentSoftBrush" />
+                                    <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="AccentMutedBrush" />
+                                    <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="AccentMutedBrush" />
+                                </ListView.Resources>
+                            </ListView>
+                        </Grid>
+                    </ScrollViewer>
+                    <controls:EmptyState
+                        x:Name="Empty"
+                        Glyph="&#xE8B7;"
+                        Title="No files"
+                        Message="Open a folder (Ctrl+D) or drop folders and audio files here." />
+                </Grid>
+            </controls:GlassPanel>
+        </Grid>
+
+        <!-- The status bar. -->
+        <Grid x:Name="StatusBar" Grid.Row="3" Padding="18,8,18,10" ColumnSpacing="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="SelectionText" Grid.Column="0" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center" />
+            <TextBlock x:Name="TotalText" Grid.Column="1" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center" />
+            <TextBlock x:Name="MessageText" Grid.Column="2" Style="{StaticResource HintText}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <StackPanel x:Name="BusyArea" Grid.Column="3" Orientation="Horizontal" Spacing="10" Visibility="Collapsed">
+                <TextBlock x:Name="BusyText" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center" />
+                <ProgressBar x:Name="BusyBar" Width="160" VerticalAlignment="Center" Maximum="100" />
+                <controls:PillButton x:Name="CancelButton" Style="{StaticResource GhostButtonSmall}" Content="Cancel" />
+            </StackPanel>
         </Grid>
     </Grid>
 </Window>

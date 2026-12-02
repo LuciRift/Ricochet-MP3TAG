@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Ricochet MP3TAG</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1A1F2D"/>
+      <stop offset="1" stop-color="#0A0C13"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="120" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#619FFF"/>
+      <stop offset="1" stop-color="#1F6FEB"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="url(#tile)"/>
+  <path d="M 84 268 L 176 176 H 392 a 28 28 0 0 1 28 28 V 332 a 28 28 0 0 1 -28 28 H 176 Z"
+        fill="none" stroke="url(#accent)" stroke-width="44" stroke-linejoin="round"/>
+  <g fill="#EAF1FF">
+    <ellipse cx="282" cy="312" rx="40" ry="31" transform="rotate(-22 282 312)"/>
+    <rect x="300" y="110" width="26" height="206" rx="13"/>
+    <path d="M 313 110 C 358 126 388 152 376 210 C 370 182 348 170 313 166 Z"/>
+  </g>
+</svg>

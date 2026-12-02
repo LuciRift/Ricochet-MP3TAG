@@ -14,8 +14,7 @@ namespace Ricochet.Mp3Tag;
 /// the app, and when it takes it away again, it runs this executable with
 /// arguments that mean "you have just been installed" or "you are about to
 /// be removed", and expects it to do that work and exit rather than open a
-/// window. An SSH client that opened its window in the middle of its own
-/// installation would be a strange thing to watch.
+/// window.
 /// </para>
 /// <para>
 /// So <c>DISABLE_XAML_GENERATED_MAIN</c> is set in the project file and this
@@ -23,7 +22,8 @@ namespace Ricochet.Mp3Tag;
 /// on purpose, before the XAML runtime is initialised at all: if it is a
 /// hook invocation it never returns, and if it is an ordinary launch it
 /// falls straight through and the rest of this method is the generated Main
-/// as it would have been.
+/// as it would have been. On uninstall the Explorer menu entries the app may
+/// have added under HKCU are removed, so nothing points at a deleted exe.
 /// </para>
 /// </remarks>
 public static class Program
@@ -32,7 +32,9 @@ public static class Program
     public static void Main(string[] args)
     {
         // Must come first, and must come before any UI exists.
-        VelopackApp.Build().Run();
+        VelopackApp.Build()
+            .OnBeforeUninstallFastCallback(_ => Services.ExplorerIntegration.Disable())
+            .Run();
 
         global::WinRT.ComWrappersSupport.InitializeComWrappers();
         Application.Start(parameters =>

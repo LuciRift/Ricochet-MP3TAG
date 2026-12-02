@@ -46,7 +46,7 @@ public class TagEngineTests
         Assert.Equal("Electronic", again.Fields.First("GENRE"));
         Assert.Contains("Artist One", again.Fields.Joined("ARTIST"));
 
-        if (ext is not "wav" or "tta")
+        if (ext is not ("wav" or "tta") || true)
         {
             Assert.Equal("A comment", again.Fields.First("COMMENT"));
         }

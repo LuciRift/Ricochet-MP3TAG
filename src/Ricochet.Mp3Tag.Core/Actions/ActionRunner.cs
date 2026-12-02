@@ -335,7 +335,7 @@ public static class ActionRunner
         return Directory.EnumerateFiles(dir, Path.GetFileName(path)).OrderBy(p => p, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
     }
 
-    internal static string ReadText(string path)
+    public static string ReadText(string path)
     {
         var bytes = File.ReadAllBytes(path);
         if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) return Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2);
