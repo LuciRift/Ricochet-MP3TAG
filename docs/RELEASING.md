@@ -1,6 +1,6 @@
 # Releasing
 
-LuciRift SSH ships as a per-user Velopack installer. It needs no administrator rights and
+Ricochet MP3TAG ships as a per-user Velopack installer. It needs no administrator rights and
 nothing else installed first, because it carries its own .NET runtime and Windows App SDK.
 The app does **not** update itself. A new version arrives only when someone runs a newer
 `Setup.exe`.
@@ -28,9 +28,9 @@ The app does **not** update itself. A new version arrives only when someone runs
 
    | Asset | What it is |
    | --- | --- |
-   | `LuciRiftSSH-win-Setup.exe` | Installer for x64 PCs. Link this one. |
-   | `LuciRiftSSH-win-arm64-Setup.exe` | Installer for ARM64 PCs. |
-   | `LuciRiftSSH-win-Portable.zip`, `LuciRiftSSH-win-arm64-Portable.zip` | Portable builds. |
+   | `RicochetMP3TAG-win-Setup.exe` | Installer for x64 PCs. Link this one. |
+   | `RicochetMP3TAG-win-arm64-Setup.exe` | Installer for ARM64 PCs. |
+   | `RicochetMP3TAG-win-Portable.zip`, `RicochetMP3TAG-win-arm64-Portable.zip` | Portable builds. |
    | `*.nupkg`, `releases.*.json`, `assets.*.json`, `RELEASES*` | Velopack feed files. Leave them in place: the next release's delta is built from them. |
 
 You can also run the workflow by hand (Actions → Release → Run workflow) with a version
@@ -50,11 +50,12 @@ Open the failed run and choose **Re-run failed jobs**. It is safe to repeat:
 
 ## Upgrading an existing install
 
-Running a newer `LuciRiftSSH-win-Setup.exe` on a machine that already has LuciRift SSH
-upgrades it in place. Both installers use the same package id (`LuciRiftSSH`), so Velopack
+Running a newer `RicochetMP3TAG-win-Setup.exe` on a machine that already has Ricochet MP3TAG
+upgrades it in place. Both installers use the same package id (`RicochetMP3TAG`), so Velopack
 replaces the app files and keeps the Start menu and desktop shortcuts. User data in
-`%LOCALAPPDATA%\LuciRift\SSH` (saved hosts, settings, known hosts) is outside the install
-folder, so upgrades leave it alone. Uninstalling also leaves it in place.
+`%LOCALAPPDATA%\Ricochet\MP3TAG` (settings, actions, export templates, web sources) is outside the install
+folder, so upgrades leave it alone. Uninstalling also leaves it in place, but removes the
+Explorer menu entries the app may have added.
 
 Install the installer that matches the machine's architecture. x64 and ARM64 are separate
 Velopack channels, so an upgrade has to use the same one as the original install.
@@ -73,6 +74,6 @@ dotnet tool install --global vpk --version 1.2.161
 ```
 
 The output goes to `publish\installer`. The script checks that the publish contains the
-`.pri` file, the fonts and the exe, and starts the app for ten seconds to make sure it
+`.pri` file, the fonts, the icon, the export templates and the exe, and starts the app for ten seconds to make sure it
 doesn't exit straight away. It skips that check when the machine can't run the target
 architecture. The installer isn't code signed, so SmartScreen warns on first run.

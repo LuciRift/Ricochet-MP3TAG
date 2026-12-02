@@ -45,7 +45,7 @@ public static class Converter
             var shown = string.Equals(Path.GetDirectoryName(target), f.Directory, StringComparison.OrdinalIgnoreCase)
                 ? Path.GetFileName(target)
                 : target;
-            return new PreviewRow(f, f.FileName, shown, target != f.Path);
+            return new PreviewRow(f, f.FileName, shown);
         }).ToList();
 
     public static OperationResult ApplyTagToFilename(Session session, IReadOnlyList<AudioFile> files, string format) =>

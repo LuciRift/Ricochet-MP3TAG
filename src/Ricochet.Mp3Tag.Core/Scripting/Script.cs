@@ -105,11 +105,37 @@ public sealed class Script
                 text.Clear();
             }
 
+            // Inside a function argument, plain parentheses nest (a regular
+            // expression's groups), and \, is a literal comma.
+            var depth = 0;
             while (_i < s.Length)
             {
                 var c = s[_i];
                 if (stop == Stop.Bracket && c == ']') break;
-                if (stop == Stop.Argument && (c == ',' || c == ')')) break;
+                if (stop == Stop.Argument)
+                {
+                    if (c == '\\' && _i + 1 < s.Length && s[_i + 1] == ',')
+                    {
+                        text.Append(',');
+                        _i += 2;
+                        continue;
+                    }
+                    if (c == '(')
+                    {
+                        depth++;
+                        text.Append(c);
+                        _i++;
+                        continue;
+                    }
+                    if (c == ')' && depth > 0)
+                    {
+                        depth--;
+                        text.Append(c);
+                        _i++;
+                        continue;
+                    }
+                    if (c == ',' || c == ')') break;
+                }
 
                 if (c == '\'')
                 {
