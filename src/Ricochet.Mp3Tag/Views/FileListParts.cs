@@ -176,7 +176,8 @@ public sealed partial class Splitter : Grid
         PointerMoved += (_, e) =>
         {
             if (!_dragging || Target is null) return;
-            var width = Math.Clamp(_startWidth + e.GetCurrentPoint(null).Position.X - _startX, 220, 720);
+            var moved = e.GetCurrentPoint(null).Position.X - _startX;
+            var width = Math.Clamp(_startWidth + (GrowsLeft ? -moved : moved), Minimum, Maximum);
             Target.Width = new GridLength(width);
         };
         PointerReleased += (_, e) => End(e);
@@ -184,6 +185,14 @@ public sealed partial class Splitter : Grid
     }
 
     public ColumnDefinition? Target { get; set; }
+
+    /// <summary>True when the splitter sits on the left of the column it
+    /// sizes, so dragging left makes that column wider.</summary>
+    public bool GrowsLeft { get; set; }
+
+    public double Minimum { get; set; } = 220;
+
+    public double Maximum { get; set; } = 720;
 
     public event EventHandler<double>? Resized;
 

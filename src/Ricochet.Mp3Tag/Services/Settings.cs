@@ -153,6 +153,9 @@ public sealed class AppSettings
 
     public bool StatusVisible { get; set; } = true;
 
+    /// <summary>The left rail shows icons only (Ctrl+Shift+L).</summary>
+    public bool RailCompact { get; set; }
+
     public double TagPanelWidth { get; set; } = 330;
 
     public int WindowWidth { get; set; } = 1440;

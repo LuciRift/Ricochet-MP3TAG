@@ -12,6 +12,8 @@ using Ricochet.Mp3Tag.ViewModels;
 using Ricochet.Mp3Tag.Views;
 using Ricochet.Mp3Tag.Views.Controls;
 using Ricochet.Mp3Tag.Views.Sheets;
+using Ricochet.Mp3Tag.Views.Shell;
+using static Ricochet.Mp3Tag.Views.Shell.Commands;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI;
@@ -26,7 +28,12 @@ namespace Ricochet.Mp3Tag;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+    /// <summary>Below this window width the rail folds to icons, whatever
+    /// the setting, so the file list keeps room.</summary>
+    private const double RailFoldWidth = 1180;
+
     private readonly ListHeader _header;
+    private readonly Rail _rail;
     private bool _syncingSelection;
     private int _editColumn = -1;
     private List<TagState>? _tagClipboard;
@@ -69,6 +76,7 @@ public sealed partial class MainWindow : Window
             Canvas.SetLeft(AuroraCompanion, args.NewSize.Width - 820);
             DrawGrid(args.NewSize.Width, args.NewSize.Height);
             UpdateListWidth();
+            if (_rail is not null && _rail.IsCompact != RailCompact) ApplyViewSettings();
         };
         TitleBar.SizeChanged += (_, _) => UpdatePassthrough();
         Menu.SizeChanged += (_, _) => UpdatePassthrough();
@@ -98,8 +106,11 @@ public sealed partial class MainWindow : Window
         {
             if (cover is not null) await InfoSheets.CoverPreviewAsync(this, cover);
         };
-        PanelColumn.Width = new GridLength(Math.Clamp(Vm.Settings.TagPanelWidth, 220, 720));
+        // The panel is on the right, so its splitter grows it leftwards.
         PanelSplitter.Target = PanelColumn;
+        PanelSplitter.GrowsLeft = true;
+        PanelSplitter.Minimum = Design.Tokens.Size("InspectorMinWidth");
+        PanelSplitter.Maximum = Design.Tokens.Size("InspectorMaxWidth");
         PanelSplitter.Resized += (_, width) =>
         {
             Vm.Settings.TagPanelWidth = width;
@@ -107,8 +118,26 @@ public sealed partial class MainWindow : Window
         };
         Vm.FilesChanged += (_, _) => Panel.Load(Vm.Selected);
 
-        // Filter.
-        FilterBox.TextChanged += (_, _) => Vm.Filter = FilterBox.Text;
+        // The library rail and the command bar. (RailColumn is sized in
+        // ApplyViewSettings.)
+        TitleRow.Height = new GridLength(Design.Tokens.Size("TitleBarHeight"));
+        _rail = new Rail(this);
+        _rail.CompactRequested += (_, compact) =>
+        {
+            Vm.Settings.RailCompact = compact;
+            Vm.SaveSettings();
+            ApplyViewSettings();
+        };
+        RailHost.Child = _rail;
+        CommandHost.Children.Remove(FilterBar);
+        CommandHost.Children.Add(new CommandRow(this, FilterBar));
+
+        // Filter: always on the command bar, F3 goes to it, Esc clears it.
+        FilterBox.TextChanged += (_, _) =>
+        {
+            Vm.Filter = FilterBox.Text;
+            FilterClose.Visibility = FilterBox.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        };
         FilterBox.KeyDown += (_, e) =>
         {
             if (e.Key == VirtualKey.Escape) ToggleFilter(false);
@@ -135,7 +164,6 @@ public sealed partial class MainWindow : Window
         };
 
         BuildMenu();
-        BuildToolbar();
         ApplyViewSettings();
 
         Closed += OnClosed;
@@ -177,6 +205,10 @@ public sealed partial class MainWindow : Window
     {
         if (Content?.XamlRoot is null || Menu.ActualWidth == 0) return;
         var scale = Content.XamlRoot.RasterizationScale;
+        // Keep the state pill clear of the caption buttons, whatever their
+        // width at this scale.
+        var right = AppWindow.TitleBar.RightInset / scale + Design.Tokens.Size("SpaceSm");
+        if (Math.Abs(TitleBar.Padding.Right - right) > 0.5) TitleBar.Padding = new Thickness(16, 0, right, 0);
         var bounds = Menu.TransformToVisual(null).TransformBounds(new Windows.Foundation.Rect(0, 0, Menu.ActualWidth, Menu.ActualHeight));
         var pill = StatePill.TransformToVisual(null).TransformBounds(new Windows.Foundation.Rect(0, 0, StatePill.ActualWidth, StatePill.ActualHeight));
         static Windows.Graphics.RectInt32 Px(Windows.Foundation.Rect r, double s) =>
@@ -219,19 +251,27 @@ public sealed partial class MainWindow : Window
     {
         if (property is null or nameof(MainViewModel.Subtitle))
         {
-            SubtitleText.Text = Vm.Subtitle;
+            // The folder is shown in the rail and the window title; the
+            // title bar keeps to the name, the menu and the state.
             Title = string.IsNullOrEmpty(Vm.Directory) ? "Ricochet MP3TAG" : $"{Path.GetFileName(Vm.Directory.TrimEnd('\\'))} - Ricochet MP3TAG";
+            _rail.Refresh();
         }
         if (property is null or nameof(MainViewModel.SelectionStatus)) SelectionText.Text = Vm.SelectionStatus;
         if (property is null or nameof(MainViewModel.TotalStatus)) TotalText.Text = Vm.TotalStatus;
-        if (property is null or nameof(MainViewModel.Message)) MessageText.Text = Vm.Message;
+        if (property is null or nameof(MainViewModel.Message) or nameof(MainViewModel.FilterError)) SyncMessage();
         if (property is null or nameof(MainViewModel.Busy) or nameof(MainViewModel.UnsavedCount)) SyncState();
         if (property is null or nameof(MainViewModel.BusyText)) BusyText.Text = Vm.BusyText;
         if (property is null or nameof(MainViewModel.Progress)) BusyBar.Value = Vm.Progress;
-        if (property is null or nameof(MainViewModel.FilterError))
-        {
-            ToolTipService.SetToolTip(FilterBox, Vm.FilterError is null ? null : "Read as plain words: " + Vm.FilterError);
-        }
+    }
+
+    /// <summary>The status message, or, while the filter cannot be read as
+    /// an expression, why it is being matched as plain words instead.</summary>
+    private void SyncMessage()
+    {
+        var error = Vm.FilterError;
+        MessageText.Text = error is null ? Vm.Message : "Filter read as plain words: " + error;
+        MessageText.Foreground = Dialogs.Find(error is null ? "Fg3Brush" : "WarnBrush");
+        ToolTipService.SetToolTip(FilterBox, error is null ? null : "Read as plain words: " + error);
     }
 
     private void SyncState()
@@ -247,22 +287,32 @@ public sealed partial class MainWindow : Window
         var s = Vm.Settings;
         TagPanelHost.Visibility = s.TagPanelVisible ? Visibility.Visible : Visibility.Collapsed;
         PanelSplitter.Visibility = TagPanelHost.Visibility;
-        PanelColumn.Width = s.TagPanelVisible ? new GridLength(Math.Clamp(s.TagPanelWidth, 220, 720)) : new GridLength(0);
+        PanelColumn.Width = s.TagPanelVisible
+            ? new GridLength(Math.Clamp(s.TagPanelWidth, PanelSplitter.Minimum, PanelSplitter.Maximum))
+            : new GridLength(0);
         SplitterColumn.Width = new GridLength(s.TagPanelVisible ? 12 : 0);
-        Toolbar.Visibility = s.ToolbarVisible || FilterBar.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
-        ToolButtons.Visibility = s.ToolbarVisible ? Visibility.Visible : Visibility.Collapsed;
+
+        _rail.IsCompact = RailCompact;
+        RailColumn.Width = new GridLength(Design.Tokens.Size(RailCompact ? "RailCompactWidth" : "RailWidth"));
+
+        // Hiding the command bar keeps the filter: F3 still has to land.
+        if (CommandHost.Children.OfType<CommandRow>().FirstOrDefault() is { } row) row.CommandsVisible = s.ToolbarVisible;
         StatusBar.Visibility = s.StatusVisible ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>The rail is compact when asked for, or when the window is
+    /// too narrow to give it its full width.</summary>
+    private bool RailCompact => Vm.Settings.RailCompact || (Root.ActualWidth > 0 && Root.ActualWidth < RailFoldWidth);
+
+    /// <summary>F3: to the filter, or, from the filter, back to the list.
+    /// False clears it.</summary>
     public void ToggleFilter(bool? show = null)
     {
-        var visible = show ?? FilterBar.Visibility != Visibility.Visible;
-        FilterBar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        ApplyViewSettings();
-        if (visible) FilterBox.Focus(FocusState.Programmatic);
+        var focus = show ?? !ReferenceEquals(FocusManager.GetFocusedElement(Content.XamlRoot), FilterBox);
+        if (focus) FilterBox.Focus(FocusState.Programmatic);
         else
         {
-            FilterBox.Text = string.Empty;
+            if (show == false) FilterBox.Text = string.Empty;
             List.Focus(FocusState.Programmatic);
         }
     }
@@ -479,7 +529,7 @@ public sealed partial class MainWindow : Window
         Vm.Message = $"Selected files with {column.Name} \"{value}\"";
     }
 
-    private void CopyTags()
+    internal void CopyTags()
     {
         var files = Vm.Selected;
         if (files.Count == 0) return;
@@ -490,7 +540,7 @@ public sealed partial class MainWindow : Window
         Vm.Message = $"Copied the tags of {MainViewModel.Plural(files.Count, "file")}";
     }
 
-    private async Task PasteTagsAsync()
+    internal async Task PasteTagsAsync()
     {
         var files = Vm.Selected;
         if (_tagClipboard is null || files.Count == 0) return;
@@ -537,22 +587,6 @@ public sealed partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------ menus
-
-    private static KeyboardAccelerator Key(VirtualKey key, VirtualKeyModifiers modifiers = VirtualKeyModifiers.None) =>
-        new() { Key = key, Modifiers = modifiers };
-
-    private static MenuFlyoutItem Item(string text, Action run, KeyboardAccelerator? accelerator = null, string? keyText = null, string? glyph = null)
-    {
-        var item = new MenuFlyoutItem { Text = text };
-        item.Click += (_, _) => run();
-        if (accelerator is not null) item.KeyboardAccelerators.Add(accelerator);
-        if (keyText is not null) item.KeyboardAcceleratorTextOverride = keyText;
-        if (glyph is not null) item.Icon = new FontIcon { Glyph = glyph };
-        return item;
-    }
-
-    private static MenuFlyoutItem ItemAsync(string text, Func<Task> run, KeyboardAccelerator? accelerator = null, string? keyText = null, string? glyph = null) =>
-        Item(text, () => _ = run(), accelerator, keyText, glyph);
 
     private void BuildMenu()
     {
@@ -619,7 +653,8 @@ public sealed partial class MainWindow : Window
 
         var view = new MenuBarItem { Title = "View" };
         view.Items.Add(Toggle("Tag Panel", () => Vm.Settings.TagPanelVisible, v => Vm.Settings.TagPanelVisible = v, Key(VirtualKey.Q, C)));
-        view.Items.Add(Toggle("Toolbar", () => Vm.Settings.ToolbarVisible, v => Vm.Settings.ToolbarVisible = v));
+        view.Items.Add(Toggle("Library", () => !Vm.Settings.RailCompact, v => Vm.Settings.RailCompact = !v, Key(VirtualKey.L, C | S)));
+        view.Items.Add(Toggle("Command bar", () => Vm.Settings.ToolbarVisible, v => Vm.Settings.ToolbarVisible = v));
         view.Items.Add(Toggle("Status bar", () => Vm.Settings.StatusVisible, v => Vm.Settings.StatusVisible = v));
         view.Items.Add(new MenuFlyoutSeparator());
         var columns = new MenuFlyoutSubItem { Text = "Columns" };
@@ -633,19 +668,10 @@ public sealed partial class MainWindow : Window
         Menu.Items.Add(view);
 
         var convert = new MenuBarItem { Title = "Convert" };
-        convert.Items.Add(ItemAsync("Tag - Filename…", () => ConverterSheets.TagToFilenameAsync(this), Key(VirtualKey.Number1, A)));
-        convert.Items.Add(ItemAsync("Filename - Tag…", () => ConverterSheets.FilenameToTagAsync(this), Key(VirtualKey.Number2, A)));
-        convert.Items.Add(ItemAsync("Filename - Filename…", () => ConverterSheets.FilenameToFilenameAsync(this), Key(VirtualKey.Number3, A)));
-        convert.Items.Add(ItemAsync("Text file - Tag…", () => ConverterSheets.TextToTagAsync(this), Key(VirtualKey.Number4, A)));
-        convert.Items.Add(ItemAsync("Tag - Tag…", () => ConverterSheets.TagToTagAsync(this), Key(VirtualKey.Number5, A)));
-        convert.Items.Add(new MenuFlyoutSeparator());
-        convert.Items.Add(ItemAsync("Auto-numbering wizard…", () => ConverterSheets.AutoNumberAsync(this), Key(VirtualKey.K, C)));
+        Commands.FillConvert(convert.Items, this, keys: true);
         Menu.Items.Add(convert);
 
         var actions = new MenuBarItem { Title = "Actions" };
-        actions.Items.Add(ItemAsync("Actions…", () => ActionSheets.ManageAsync(this), Key(VirtualKey.Number6, A)));
-        actions.Items.Add(ItemAsync("Actions (Quick)…", () => ActionSheets.QuickAsync(this), Key(VirtualKey.Number7, A)));
-        actions.Items.Add(new MenuFlyoutSeparator());
         ActionsMenu = actions;
         Menu.Items.Add(actions);
         FillActionsMenu();
@@ -679,6 +705,8 @@ public sealed partial class MainWindow : Window
     private ToggleMenuFlyoutItem Toggle(string text, Func<bool> get, Action<bool> set, KeyboardAccelerator? accelerator = null)
     {
         var item = new ToggleMenuFlyoutItem { Text = text, IsChecked = get() };
+        // The rail and Ctrl+Shift+L change these too: read them again on open.
+        item.Loaded += (_, _) => item.IsChecked = get();
         item.Click += (_, _) =>
         {
             set(item.IsChecked);
@@ -793,58 +821,14 @@ public sealed partial class MainWindow : Window
     public void FillActionsMenu()
     {
         if (ActionsMenu is null) return;
-        while (ActionsMenu.Items.Count > 3) ActionsMenu.Items.RemoveAt(3);
-        var groups = Core.Actions.ActionStore.Load(AppPaths.Actions).Where(g => g.Enabled).ToList();
-        foreach (var group in groups)
-        {
-            IList<MenuFlyoutItemBase> target = ActionsMenu.Items;
-            foreach (var part in group.MenuPath)
-            {
-                var name = part.Replace("&", string.Empty);
-                var sub = target.OfType<MenuFlyoutSubItem>().FirstOrDefault(s => s.Text == name);
-                if (sub is null)
-                {
-                    sub = new MenuFlyoutSubItem { Text = name };
-                    target.Add(sub);
-                }
-                target = sub.Items;
-            }
-            var g = group;
-            target.Add(ItemAsync(group.DisplayName, () => ActionSheets.RunGroupAsync(this, g)));
-        }
-        if (groups.Count == 0) ActionsMenu.Items.Add(new MenuFlyoutItem { Text = "No action groups yet", IsEnabled = false });
+        Commands.FillActions(ActionsMenu.Items, this, keys: true);
+        _rail.Refresh();
     }
 
     public void FillSourcesMenu()
     {
         if (SourcesMenu is null) return;
-        SourcesMenu.Items.Clear();
-        SourcesMenu.Items.Add(ItemAsync("MusicBrainz", () => SourceSheets.RunAsync(this, SourceSheets.MusicBrainz())));
-        SourcesMenu.Items.Add(ItemAsync("Discogs", () => SourceSheets.RunAsync(this, SourceSheets.Discogs(this))));
-        SourcesMenu.Items.Add(ItemAsync("freedb (GnuDB)", () => SourceSheets.RunAsync(this, SourceSheets.Freedb(this, local: false))));
-        SourcesMenu.Items.Add(ItemAsync("freedb (local)", () => SourceSheets.RunAsync(this, SourceSheets.Freedb(this, local: true)), Key(VirtualKey.L, VirtualKeyModifiers.Control)));
-        var scripts = SourceSheets.LoadScripts();
-        if (scripts.Count > 0) SourcesMenu.Items.Add(new MenuFlyoutSeparator());
-        foreach (var def in scripts)
-        {
-            IList<MenuFlyoutItemBase> target = SourcesMenu.Items;
-            var parts = def.Name.Split('#');
-            foreach (var part in parts[..^1])
-            {
-                var sub = target.OfType<MenuFlyoutSubItem>().FirstOrDefault(s => s.Text == part);
-                if (sub is null)
-                {
-                    sub = new MenuFlyoutSubItem { Text = part };
-                    target.Add(sub);
-                }
-                target = sub.Items;
-            }
-            var d = def;
-            target.Add(ItemAsync(parts[^1], () => SourceSheets.RunAsync(this, SourceSheets.Script(d))));
-        }
-        SourcesMenu.Items.Add(new MenuFlyoutSeparator());
-        SourcesMenu.Items.Add(Item("Open the sources folder", () => Launcher.Open(AppPaths.Sources)));
-        SourcesMenu.Items.Add(Item("Reload sources", FillSourcesMenu));
+        Commands.FillSources(SourcesMenu.Items, this, keys: true);
     }
 
     public void FillToolsMenu()
@@ -864,50 +848,6 @@ public sealed partial class MainWindow : Window
         if (Vm.Settings.Tools.Count == 0) ToolsMenu.Items.Add(new MenuFlyoutItem { Text = "No tools yet", IsEnabled = false });
         ToolsMenu.Items.Add(new MenuFlyoutSeparator());
         ToolsMenu.Items.Add(ItemAsync("Manage tools…", () => OptionsSheet.ShowAsync(this, "Tools")));
-    }
-
-    private void BuildToolbar()
-    {
-        ToolButtons.Children.Clear();
-        void Button(string glyph, string tip, Func<Task> run, string style = "IconButton")
-        {
-            var button = new PillButton { Style = Dialogs.FindStyle(style), Content = new FontIcon { Glyph = glyph, FontSize = 15 } };
-            ToolTipService.SetToolTip(button, tip);
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, tip);
-            button.Click += async (_, _) => await run();
-            ToolButtons.Children.Add(button);
-        }
-        void Gap() => ToolButtons.Children.Add(new Border { Width = 1, Height = 24, Margin = new Thickness(6, 0, 6, 0), Background = Dialogs.Find("LineSoftBrush"), VerticalAlignment = VerticalAlignment.Center });
-
-        Button("", "Change directory (Ctrl+D)", OpenFolderAsync);
-        Button("", "Add directory (Ctrl+Shift+D)", AddFolderAsync);
-        Button("", "Refresh (F5)", () => Vm.ReloadAsync());
-        Button("", "Save (Ctrl+S)", () => Panel.SaveAsync());
-        Button("", "Undo (Ctrl+Z)", () => Vm.UndoAsync());
-        Button("", "Redo (Ctrl+Y)", () => Vm.RedoAsync());
-        Button("", "Remove tag (Del)", () => Vm.RemoveTagsAsync());
-        Gap();
-        Button("", "Tag - Filename (Alt+1)", () => ConverterSheets.TagToFilenameAsync(this));
-        Button("", "Filename - Tag (Alt+2)", () => ConverterSheets.FilenameToTagAsync(this));
-        Button("", "Filename - Filename (Alt+3)", () => ConverterSheets.FilenameToFilenameAsync(this));
-        Button("", "Text file - Tag (Alt+4)", () => ConverterSheets.TextToTagAsync(this));
-        Button("", "Tag - Tag (Alt+5)", () => ConverterSheets.TagToTagAsync(this));
-        Button("", "Auto-numbering wizard (Ctrl+K)", () => ConverterSheets.AutoNumberAsync(this));
-        Gap();
-        Button("", "Actions (Alt+6)", () => ActionSheets.ManageAsync(this));
-        Button("", "Actions (Quick) (Alt+7)", () => ActionSheets.QuickAsync(this));
-        Gap();
-        Button("", "Tag sources: MusicBrainz", () => SourceSheets.RunAsync(this, SourceSheets.MusicBrainz()));
-        Button("", "Tag sources: Discogs", () => SourceSheets.RunAsync(this, SourceSheets.Discogs(this)));
-        Gap();
-        Button("", "Export (Ctrl+E)", () => ExportSheets.ExportAsync(this));
-        Button("", "Create playlist (Ctrl+Shift+P)", () => ExportSheets.PlaylistAsync(this));
-        Button("", "Filter (F3)", () =>
-        {
-            ToggleFilter();
-            return Task.CompletedTask;
-        });
-        Button("", "Options (Ctrl+O)", () => OptionsSheet.ShowAsync(this));
     }
 
     // ------------------------------------------------------------ commands

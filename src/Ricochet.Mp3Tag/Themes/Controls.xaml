@@ -238,7 +238,7 @@
     <!-- A labelled command in the command bar (Views/Controls/CommandButton):
          the ghost tier at the bar's height, quiet text that brightens under
          the pointer. -->
-    <Style x:Key="CommandButton" TargetType="controls:PillButton" BasedOn="{StaticResource GhostButton}">
+    <Style x:Key="CommandButton" TargetType="controls:CommandButton" BasedOn="{StaticResource GhostButton}">
         <Setter Property="MinHeight" Value="{StaticResource CommandHeight}" />
         <Setter Property="Height" Value="{StaticResource CommandHeight}" />
         <Setter Property="Padding" Value="12,0,14,0" />
@@ -410,6 +410,73 @@
                                     </Storyboard>
                                 </VisualState>
                                 <VisualState x:Name="Indeterminate" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        A row in the left rail that runs something: a folder, an action
+        group, a tag source. The RailTab look without the checked state,
+        because these are commands, not places: clear at rest, a film under
+        the pointer, a little more when pressed.
+    -->
+    <Style x:Key="RailButton" TargetType="Button">
+        <Setter Property="design:Pill.Round" Value="True" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="12,0,10,0" />
+        <Setter Property="Foreground" Value="{StaticResource Fg2Brush}" />
+        <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="FocusVisualMargin" Value="-2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Border
+                            x:Name="Hover"
+                            Background="{StaticResource Film2Brush}"
+                            design:Pill.Round="True"
+                            Opacity="0" />
+                        <ContentPresenter
+                            x:Name="Body"
+                            Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="Center" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="0:0:0.16" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                    <VisualState.Setters>
+                                        <Setter Target="Body.Foreground" Value="{StaticResource FgBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Background" Value="{StaticResource Film3Brush}" />
+                                        <Setter Target="Hover.Opacity" Value="1" />
+                                        <Setter Target="Body.Foreground" Value="{StaticResource FgBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Body.Opacity" Value="0.45" />
+                                    </VisualState.Setters>
+                                </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                     </Grid>

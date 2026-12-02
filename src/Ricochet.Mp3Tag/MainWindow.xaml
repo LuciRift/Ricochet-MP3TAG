@@ -25,15 +25,16 @@
         </Grid.Resources>
 
         <Grid.RowDefinitions>
-            <RowDefinition Height="52" />
-            <RowDefinition Height="Auto" />
+            <!-- Sized from the TitleBarHeight token in code: a row height
+                 cannot take a Double resource. -->
+            <RowDefinition x:Name="TitleRow" Height="44" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- The backdrop: the accent wash, the companion and the 72 pixel
              hairline grid (drawn in MainWindow.xaml.cs). -->
-        <Canvas x:Name="Backdrop" IsHitTestVisible="False" Grid.RowSpan="4">
+        <Canvas x:Name="Backdrop" IsHitTestVisible="False" Grid.RowSpan="3">
             <Canvas x:Name="GridLines" />
             <Ellipse
                 Canvas.Left="-520"
@@ -55,9 +56,11 @@
                 Fill="{StaticResource AuroraWhiteBrush}" />
         </Canvas>
 
-        <!-- The title bar: logo, name, the menu, the folder, the state. The
-             menu is a passthrough region; the rest drags the window. -->
-        <Grid x:Name="TitleBar" Grid.Row="0" Padding="18,0,148,0" ColumnSpacing="12" Background="Transparent">
+        <!-- The title bar: logo, name, the menu, and the save state on the
+             right, clear of the caption buttons (the right padding is set
+             from the window's caption inset in code). The menu and the pill
+             are passthrough regions; the rest drags the window. -->
+        <Grid x:Name="TitleBar" Grid.Row="0" Padding="16,0,140,0" ColumnSpacing="10" Background="Transparent">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
@@ -68,8 +71,8 @@
 
             <Image
                 Grid.Column="0"
-                Width="24"
-                Height="24"
+                Width="20"
+                Height="20"
                 VerticalAlignment="Center"
                 Source="ms-appx:///Assets/app-48.png"
                 AutomationProperties.AccessibilityView="Raw" />
@@ -78,142 +81,151 @@
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 FontFamily="{StaticResource DisplayFont}"
-                FontSize="14"
+                FontSize="13.5"
                 FontWeight="Bold"
                 CharacterSpacing="-10"
                 Foreground="{StaticResource FgBrush}"
                 Text="Ricochet MP3TAG" />
 
-            <MenuBar x:Name="Menu" Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0" />
-
-            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="6,0,0,0">
-                <Ellipse Width="3" Height="3" VerticalAlignment="Center" Fill="{StaticResource Fg3Brush}" />
-                <TextBlock
-                    x:Name="SubtitleText"
-                    VerticalAlignment="Center"
-                    Style="{StaticResource MutedText}"
-                    FontSize="12.5"
-                    TextWrapping="NoWrap"
-                    TextTrimming="CharacterEllipsis" />
-            </StackPanel>
+            <MenuBar x:Name="Menu" Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0" />
 
             <controls:StatusPill x:Name="StatePill" Grid.Column="4" VerticalAlignment="Center" />
         </Grid>
 
-        <!-- The toolbar. -->
-        <Grid x:Name="Toolbar" Grid.Row="1" Padding="12,0,12,10" ColumnSpacing="12">
+        <!-- The body: the library rail, the command bar over the file list,
+             and the Tag Panel on the right. -->
+        <Grid Grid.Row="1" Padding="12,0,12,0">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="RailColumn" Width="232" />
+                <ColumnDefinition x:Name="RailGapColumn" Width="12" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ScrollViewer
-                Grid.Column="0"
-                HorizontalScrollMode="Auto"
-                HorizontalScrollBarVisibility="Hidden"
-                VerticalScrollMode="Disabled"
-                VerticalScrollBarVisibility="Disabled">
-                <StackPanel x:Name="ToolButtons" Orientation="Horizontal" Spacing="6" />
-            </ScrollViewer>
-            <Grid x:Name="FilterBar" Grid.Column="1" Width="360" Visibility="Collapsed" ColumnSpacing="6">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox
-                    x:Name="FilterBox"
-                    Style="{StaticResource SearchFieldBox}"
-                    PlaceholderText="Filter: words, or genre IS rock AND year GREATER 1990"
-                    AutomationProperties.Name="Filter" />
-                <controls:PillButton
-                    Grid.Column="1"
-                    x:Name="FilterClose"
-                    Style="{StaticResource IconButtonSmall}"
-                    ToolTipService.ToolTip="Close the filter (F3)"
-                    AutomationProperties.Name="Close the filter">
-                    <FontIcon Glyph="&#xE711;" FontSize="11" />
-                </controls:PillButton>
-            </Grid>
-        </Grid>
-
-        <!-- The Tag Panel, the splitter, the file list. -->
-        <Grid Grid.Row="2" Padding="12,0,12,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="PanelColumn" Width="330" />
                 <ColumnDefinition x:Name="SplitterColumn" Width="12" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="PanelColumn" Width="330" />
             </Grid.ColumnDefinitions>
+
+            <!-- Filled in code with Views/Shell/Rail. -->
+            <Border x:Name="RailHost" Grid.Column="0" Padding="0,4,0,0" />
+
+            <Grid Grid.Column="2" RowSpacing="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- The command bar (Views/Shell/CommandRow) takes the filter
+                     out of here and lays it on its right. -->
+                <Grid x:Name="CommandHost" Grid.Row="0" MinHeight="{StaticResource CommandHeight}">
+                    <Grid x:Name="FilterBar" ColumnSpacing="4" VerticalAlignment="Center" Width="280">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox
+                            x:Name="FilterBox"
+                            Style="{StaticResource SearchFieldBox}"
+                            MinHeight="{StaticResource CommandHeight}"
+                            Padding="38,8,14,8"
+                            PlaceholderText="Filter (F3)"
+                            AutomationProperties.Name="Filter"
+                            AutomationProperties.HelpText="Words, or an expression such as genre IS rock AND year GREATER 1990" />
+                        <FontIcon
+                            Glyph="&#xE721;"
+                            FontSize="13"
+                            Margin="15,0,0,0"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Foreground="{StaticResource Fg3Brush}"
+                            IsHitTestVisible="False" />
+                        <controls:PillButton
+                            Grid.Column="1"
+                            x:Name="FilterClose"
+                            Style="{StaticResource IconButtonSmall}"
+                            Visibility="Collapsed"
+                            ToolTipService.ToolTip="Clear the filter (Esc)"
+                            AutomationProperties.Name="Clear the filter">
+                            <FontIcon Glyph="&#xE711;" FontSize="11" />
+                        </controls:PillButton>
+                    </Grid>
+                </Grid>
+
+                <controls:GlassPanel Grid.Row="1" Padding="0" Style="{StaticResource StrongPanel}">
+                    <Grid>
+                        <ScrollViewer
+                            x:Name="ListScroller"
+                            HorizontalScrollMode="Auto"
+                            HorizontalScrollBarVisibility="Auto"
+                            VerticalScrollMode="Disabled"
+                            VerticalScrollBarVisibility="Disabled"
+                            ZoomMode="Disabled">
+                            <Grid x:Name="ListGrid" HorizontalAlignment="Left">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="36" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <StackPanel x:Name="Header" Orientation="Horizontal" Padding="12,0,0,0" BorderThickness="0,0,0,1" BorderBrush="{StaticResource LineSoftBrush}" />
+                                <ListView
+                                    x:Name="List"
+                                    Grid.Row="1"
+                                    SelectionMode="Extended"
+                                    IsMultiSelectCheckBoxEnabled="False"
+                                    ItemTemplate="{StaticResource RowTemplate}"
+                                    ItemContainerStyle="{StaticResource FileRowStyle}"
+                                    AllowDrop="True"
+                                    CanDragItems="True"
+                                    IsItemClickEnabled="False"
+                                    TabNavigation="Once"
+                                    AutomationProperties.Name="Files">
+                                    <!-- The stock selected fill is too faint on the dark
+                                         glass: selected rows take the accent wash. -->
+                                    <ListView.Resources>
+                                        <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="AccentSoftBrush" />
+                                        <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="AccentMutedBrush" />
+                                        <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="AccentMutedBrush" />
+                                    </ListView.Resources>
+                                </ListView>
+                            </Grid>
+                        </ScrollViewer>
+                        <controls:EmptyState
+                            x:Name="Empty"
+                            Glyph="&#xE8B7;"
+                            Title="No files"
+                            Message="Open a folder (Ctrl+D) or drop folders and audio files here." />
+                    </Grid>
+                </controls:GlassPanel>
+            </Grid>
+
+            <views:Splitter x:Name="PanelSplitter" Grid.Column="3" />
 
             <controls:GlassPanel
                 x:Name="TagPanelHost"
-                Grid.Column="0"
+                Grid.Column="4"
                 Padding="0"
                 Style="{StaticResource StrongPanel}">
                 <views:TagPanel x:Name="Panel" />
             </controls:GlassPanel>
-
-            <views:Splitter x:Name="PanelSplitter" Grid.Column="1" />
-
-            <controls:GlassPanel Grid.Column="2" Padding="0" Style="{StaticResource StrongPanel}">
-                <Grid>
-                    <ScrollViewer
-                        x:Name="ListScroller"
-                        HorizontalScrollMode="Auto"
-                        HorizontalScrollBarVisibility="Auto"
-                        VerticalScrollMode="Disabled"
-                        VerticalScrollBarVisibility="Disabled"
-                        ZoomMode="Disabled">
-                        <Grid x:Name="ListGrid" HorizontalAlignment="Left">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="36" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <StackPanel x:Name="Header" Orientation="Horizontal" Padding="12,0,0,0" BorderThickness="0,0,0,1" BorderBrush="{StaticResource LineSoftBrush}" />
-                            <ListView
-                                x:Name="List"
-                                Grid.Row="1"
-                                SelectionMode="Extended"
-                                IsMultiSelectCheckBoxEnabled="False"
-                                ItemTemplate="{StaticResource RowTemplate}"
-                                ItemContainerStyle="{StaticResource FileRowStyle}"
-                                AllowDrop="True"
-                                CanDragItems="True"
-                                IsItemClickEnabled="False"
-                                TabNavigation="Once"
-                                AutomationProperties.Name="Files">
-                                <!-- The stock selected fill is too faint on the dark
-                                     glass: selected rows take the accent wash. -->
-                                <ListView.Resources>
-                                    <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="AccentSoftBrush" />
-                                    <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="AccentMutedBrush" />
-                                    <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="AccentMutedBrush" />
-                                </ListView.Resources>
-                            </ListView>
-                        </Grid>
-                    </ScrollViewer>
-                    <controls:EmptyState
-                        x:Name="Empty"
-                        Glyph="&#xE8B7;"
-                        Title="No files"
-                        Message="Open a folder (Ctrl+D) or drop folders and audio files here." />
-                </Grid>
-            </controls:GlassPanel>
         </Grid>
 
-        <!-- The status bar. -->
-        <Grid x:Name="StatusBar" Grid.Row="3" Padding="18,8,18,10" ColumnSpacing="18">
+        <!-- The status bar: the selection, the totals, the last message (or
+             a filter that was read as plain words), and progress. -->
+        <Grid
+            x:Name="StatusBar"
+            Grid.Row="2"
+            Height="{StaticResource StatusBarHeight}"
+            Padding="18,0,18,6"
+            ColumnSpacing="20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="SelectionText" Grid.Column="0" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center" />
-            <TextBlock x:Name="TotalText" Grid.Column="1" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center" />
-            <TextBlock x:Name="MessageText" Grid.Column="2" Style="{StaticResource HintText}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="SelectionText" Grid.Column="0" Style="{StaticResource StatusText}" />
+            <TextBlock x:Name="TotalText" Grid.Column="1" Style="{StaticResource StatusText}" />
+            <TextBlock x:Name="MessageText" Grid.Column="2" Style="{StaticResource StatusText}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" />
             <StackPanel x:Name="BusyArea" Grid.Column="3" Orientation="Horizontal" Spacing="10" Visibility="Collapsed">
-                <TextBlock x:Name="BusyText" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center" />
-                <ProgressBar x:Name="BusyBar" Width="160" VerticalAlignment="Center" Maximum="100" />
-                <controls:PillButton x:Name="CancelButton" Style="{StaticResource GhostButtonSmall}" Content="Cancel" />
+                <TextBlock x:Name="BusyText" Style="{StaticResource StatusText}" />
+                <ProgressBar x:Name="BusyBar" Width="140" VerticalAlignment="Center" Maximum="100" />
+                <controls:PillButton x:Name="CancelButton" Style="{StaticResource GhostButtonSmall}" MinHeight="22" Padding="10,0,10,0" Content="Cancel" />
             </StackPanel>
         </Grid>
     </Grid>
